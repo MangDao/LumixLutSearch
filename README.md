@@ -100,10 +100,9 @@
 
 | 文件 | 体积 | 说明 |
 |---|---|---|
-| `LUT-Search-v2.5-debug.apk` | 约 24 MB | **推荐**。官方构建，功能完整，不含调试素材 |
-| `LUT-Search-v2.5-debug-full.apk` | 约 40 MB | 同一份代码，额外打了对拍用的测试素材（std / vlog / sample / bars / gradient / teal），正常使用不需要 |
+| `LUT-Search-v2.9-debug.apk` | 约 22 MB | **推荐**。官方构建，功能完整，不含调试素材 |
 
-两个包是同一个 debug 签名，可以互相覆盖安装、升级不丢数据。
+这个包和 v2.5.x 的包是同一个 debug 签名，可以覆盖安装、升级不丢数据。
 
 ### 界面截图
 
