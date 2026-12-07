@@ -10,7 +10,7 @@ android {
         applicationId "io.github.lumixlut.search"
         minSdk 26
         targetSdk 34
-        versionCode 33
+        versionCode 34
         versionName "3.0.0"
 
         // 只留 arm64：FFmpeg 的 so 每个架构 8 MB 左右，全打进去会肥到没法看。

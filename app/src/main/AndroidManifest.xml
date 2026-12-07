@@ -9,6 +9,16 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
+    <!--
+        安装 APK 必需（Android 8.0 / API 26 起）。
+        没有这条，系统安装器会拒绝拉起，日志里是：
+          MIUIPI_InstallStart: Requesting uid ... needs to declare permission
+          android.permission.REQUEST_INSTALL_PACKAGES
+        这是「检查更新」功能在真机上暴露的问题 —— 编译能过、UI 正常、APK 也下完了，
+        但点到最后一步安装器闪一下就退回去。
+        声明之后系统还会弹一次「允许安装未知应用」，那是运行时授权，绕不过也不用绕。
+    -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Android 11+ 需要显式声明要查询/拉起 LUMIX Lab -->
     <queries>

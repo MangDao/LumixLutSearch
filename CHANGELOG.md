@@ -140,6 +140,53 @@ Release tag 里只有 versionName，硬要比就得维护映射表。7 个用例
 
 ---
 
+## v3.0.0 补丁：真机验证修掉的两个问题（versionCode 34）
+
+v3.0.0 发布后，在真机上完整跑了一遍「检查更新 → 下载 → 安装」，暴露了两个
+**编译期和单元测试都发现不了**的问题。
+
+### 1. 缺 `REQUEST_INSTALL_PACKAGES` 权限（严重）
+
+后果：APK 完整下载了，`UpdateFileProvider` 也正常（日志显示安装器一度被拉起），
+但系统最后拒绝，安装器闪一下就退回设置页。
+
+日志里唯一线索是：
+
+```
+E MIUIPI_InstallStart: Requesting uid 10561 needs to declare permission
+  android.permission.REQUEST_INSTALL_PACKAGES
+```
+
+**为什么没早发现**：这个权限只在**安装那一刻**校验，编译不报错、
+`aapt2 dump badging` 也看不出来、UI 上一切正常。只有真的走到最后一步才暴露。
+
+### 2. Release 正文里的 HTML 实体没清理
+
+弹窗第一行显示成了：
+
+```
+· 收藏（愿望清单）&#8203;：没下载过的 LUT 也能收藏了。
+```
+
+GitHub 的 Release 正文里带 `&#8203;`（零宽空格，从编辑器粘贴时混进去的）。
+原来的 `cleanNotes()` 只清 markdown 标记，没清实体。现在统一处理 `&nbsp;` / `&amp;`
+等命名实体和 `&#ddd;` 数字实体。
+
+### 顺带记录的实测数据
+
+| 项目 | 实测 |
+|---|---|
+| 弹窗渲染 | 版本号、说明、22.4 MB、按钮全部正确 |
+| 下载进度 | 「正在下载更新 3%」→ 逐格递增 |
+| 下载完整性 | 23,449,294 字节，与 Release 附件一分不差 |
+| 安装器拉起 | ✅ 停在 `NewInstallerPrepareActivity` |
+| 升级结果 | 2.0.0 → 3.0.0，`lastUpdateTime` 正确刷新 |
+
+**一个环境问题**：GitHub 直连在国内波动很大，实测 48 KB/s ~ 633 KB/s，
+23 MB 的包最慢要下 6 分钟。这是网络环境，不是代码问题（`curl` 直测一样慢）。
+
+---
+
 ## v2.9（2026-12-07）
 
 「我的下载」从一张纯文字清单，变成能一眼认出风格的图册。附收藏与详情。

@@ -339,6 +339,16 @@ public final class Updater {
     private static String cleanNotes(String md) {
         if (md == null) return "";
         String s = md;
+        // GitHub 的 Release 正文里会混进 HTML 实体（最常见是 &#8203; 零宽空格，
+        // 从编辑器粘贴时带进来的）。不处理的话界面上会直接显示成 "&#8203;" 字样
+        // —— 实机截图确认过（2026-12-07 v3.0.0 的说明第一行）。
+        s = s.replace("&#8203;", "").replace("&nbsp;", " ")
+                .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+                .replace("&quot;", "\"").replace("&#39;", "'");
+        // 剩下的数字实体（&#xxx;）统一清掉：这些通常是看不见的格式字符，
+        // 强行解码反而可能渲染成方块，不如直接删。
+        s = s.replaceAll("&#\\d+;", "");
+        s = s.replaceAll("&[a-zA-Z]+;", "");            // 剩下的命名实体也删掉
         s = s.replaceAll("(?m)^#{1,6}\\s*", "");       // 标题
         s = s.replaceAll("\\*\\*(.+?)\\*\\*", "$1");   // 粗体
         s = s.replaceAll("`(.+?)`", "$1");             // 行内代码
