@@ -9,6 +9,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -231,7 +232,13 @@ public class Store extends Db {
 
     // ============================================================ 下载记录
 
-    /** 本工具下载过的一枚 .cube。 */
+    /**
+     * 本工具下载过的一枚 .cube。
+     *
+     * v2.6 新增四个字段（thumbPath / photoStyle / genreCode / pinned）：
+     * 前三个是列表要显示「有图的卡片」而从 lut 表 JOIN 出来的，不是 dl 表自己的列；
+     * pinned 才是 dl 表真实的新列（收藏）。
+     */
     public static class Dl {
         public String code = "";
         public String cubeName = "";
@@ -242,19 +249,73 @@ public class Store extends Db {
         public String title = "";
         public String creatorName = "";
 
-        /** 供列表显示的一行。 */
-        public String line1() { return cubeName.isEmpty() ? code : cubeName; }
+        // ---- 以下三个来自 LEFT JOIN lut，只用于显示，不写回 dl 表 ----
+        /** 套用该 LUT 后的官方样张地址（为空表示 lut 表里没这条，或没抓到详情）。 */
+        public String thumbPath = "";
+        /** 格调，如 LAND / PORT / VLOG。 */
+        public String photoStyle = "";
+        /** 题材：movie / still。 */
+        public String genreCode = "";
 
+        /** 是否已收藏（dl.pinned）。 */
+        public boolean pinned = false;
+
+        /** 供列表显示的一行。 */
+        public String line1() { return title.isEmpty()
+                ? (cubeName.isEmpty() ? code : cubeName) : title; }
+
+        /**
+         * 副标题：创作者 · 题材 · 格调。
+         *
+         * 旧的 line2 用文件名打头，用户完全看不出风格；现在标题走 line1、
+         * 这里补「题材/格调」两个最有辨识度的维度，缩略图再补一层视觉信息。
+         */
         public String line2() {
             StringBuilder sb = new StringBuilder();
-            if (!title.isEmpty()) sb.append(title);
-            if (!creatorName.isEmpty()) {
+            if (!creatorName.isEmpty()) sb.append(creatorName);
+            String genre = genreLabel();
+            if (!genre.isEmpty()) {
                 if (sb.length() > 0) sb.append("  ·  ");
-                sb.append(creatorName);
+                sb.append(genre);
             }
-            if (sb.length() > 0) sb.append("  ·  ");
-            sb.append(String.format("%,d", bytes)).append(" B");
+            if (!photoStyle.isEmpty()) {
+                if (sb.length() > 0) sb.append("  ·  ");
+                sb.append(photoStyle);
+            }
             return sb.toString();
+        }
+
+        /** movie → 视频，still → 照片。与 Lut.genreLabel 保持一致。 */
+        public String genreLabel() {
+            if ("movie".equals(genreCode)) return "视频";
+            if ("still".equals(genreCode)) return "照片";
+            return "";
+        }
+
+        /**
+         * 第三行小字：文件名 + 大小。
+         *
+         * **不要把这两样合成一个字符串再交给单行 MIDDLE 截断** ——
+         * 文件名一长（如 "Warming Light.cube"），中间的数字就会被吃掉，
+         * 屏幕上只剩 "...0 B"，看起来像文件是 0 字节。2026-12-07 实机发现。
+         *
+         * 现在只返回文件名，大小由界面单独放一个权重小的 TextView 右对齐，
+         * 两者互不挤占。
+         */
+        public String line3() {
+            return cubeName.isEmpty() ? code : cubeName;
+        }
+
+        /** 文件大小，单独显示用。 */
+        public String sizeText() {
+            if (bytes <= 0) return "";
+            if (bytes >= 1024 * 1024) {
+                return String.format(Locale.US, "%.1f MB", bytes / 1048576.0);
+            }
+            if (bytes >= 1024) {
+                return String.format(Locale.US, "%.0f KB", bytes / 1024.0);
+            }
+            return bytes + " B";
         }
     }
 
@@ -287,6 +348,20 @@ public class Store extends Db {
 
     public void clearDownloads() {
         DlSql.clearDownloads(getWritableDatabase());
+    }
+
+    /** 切换收藏。返回切换后的状态。 */
+    public boolean togglePin(String code) {
+        return DlSql.togglePinned(getWritableDatabase(), code);
+    }
+
+    public int pinnedCount() {
+        return DlSql.pinnedCount(getReadableDatabase());
+    }
+
+    /** 只清未收藏的记录，返回删掉的条数。 */
+    public int clearUnpinned() {
+        return DlSql.clearUnpinned(getWritableDatabase());
     }
 
     public int dlCount() {

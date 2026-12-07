@@ -23,8 +23,9 @@ public class Db extends SQLiteOpenHelper {
     /**
      * v2：新增 thumb_before / thumb_after（滑动对比用的官方样张）。
      * v3：新增 dl 表（本工具下载过的 .cube 记录）。
+     * v4：dl 表新增 pinned（收藏/置顶）。
      */
-    static final int VERSION = 3;
+    static final int VERSION = 4;
 
     public Db(Context ctx) {
         super(ctx, NAME, null, VERSION);
@@ -60,7 +61,8 @@ public class Db extends SQLiteOpenHelper {
                 + "display_path TEXT,"
                 + "saved_at INTEGER DEFAULT 0,"
                 + "title TEXT,"
-                + "creator_name TEXT)");
+                + "creator_name TEXT,"
+                + "pinned INTEGER DEFAULT 0)");
         db.execSQL("CREATE INDEX IF NOT EXISTS ix_dl_time ON dl(saved_at DESC)");
     }
 
@@ -80,6 +82,12 @@ public class Db extends SQLiteOpenHelper {
         }
         if (o < 3) {
             try { createDlTable(db); } catch (Exception ignored) { }
+        }
+        if (o < 4) {
+            // 老库的 dl 表没有 pinned：补一列，默认 0（未收藏）。
+            // 用 try 包住是因为「v3 之前就建过 dl 表但结构略异」的脏库可能已经有过这列。
+            try { db.execSQL("ALTER TABLE dl ADD COLUMN pinned INTEGER DEFAULT 0"); }
+            catch (Exception ignored) { }
         }
     }
 }

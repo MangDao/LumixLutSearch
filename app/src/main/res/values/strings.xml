@@ -207,7 +207,7 @@
     <string name="dlpage_refresh">刷新</string>
     <string name="dlpage_open_dir">打开文件夹</string>
     <string name="dlpage_clear">清空…</string>
-    <string name="dlpage_foot_fmt">文件保存在公共「下载/%1$s/」，任何文件管理器都能看到。\n导入 LUMIX Lab：LUT库 → 设备 → 导入LUT → 选这里的文件。</string>
+    <string name="dlpage_foot_fmt">点一条看 LUT 详情；导入 / 分享 / 删除 都在条目下方。\n文件保存在公共「下载/%1$s/」，任何文件管理器都能看到。\n导入 LUMIX Lab：LUT库 → 设备 → 导入LUT → 选这里的文件。</string>
     <string name="dlpage_count_fmt">共 %1$d 枚</string>
     <string name="dlpage_missing_fmt">，其中 %1$d 枚文件已不在</string>
     <string name="dlpage_row_missing">"  ·  ⚠ 文件已不在"</string>
@@ -215,7 +215,14 @@
     <string name="dlpage_actions_path_fmt">位置：%1$s</string>
     <string name="dlpage_actions_lut_fmt">\n对应 LUT：%1$s</string>
     <string name="dlpage_path_unknown">（未记录）</string>
+    <!-- v2.9 起行上改为「导入 LUMIX Lab」：LUMIX Lab 没注册文件类型，
+         系统选择器里不会出现它，用别的应用打开 .cube 只会是一堆数字文本。
+         以下三条保留不删，万一将来要回到 ACTION_VIEW 路径还能直接用。 -->
     <string name="dlpage_open">打开</string>
+    <string name="dlpage_open_other">用其他应用打开</string>
+    <string name="dlpage_import_lumix">导入 LUMIX Lab</string>
+    <string name="dlpage_import_hint_fmt">已打开 LUMIX Lab。\n接着走：LUT 库 → 设备 → 导入 LUT → 选「下载/%1$s/」里的文件。</string>
+    <string name="dlpage_import_no_lumix_fmt">没装 LUMIX Lab，或在「设置」里把它停用了。\n手动导入：打开 LUMIX Lab → LUT 库 → 设备 → 导入 LUT → 选「下载/%1$s/」里的文件。</string>
     <string name="dlpage_share">分享</string>
     <string name="dlpage_delete_ellipsis">删除…</string>
     <string name="dlpage_no_path">这条记录没有可用路径</string>
@@ -239,6 +246,18 @@
     <string name="dlpage_cleared_keep_files">已清空记录，文件保留</string>
     <string name="dlpage_already_empty">记录已经是空的</string>
     <string name="dlpage_no_file_manager_fmt">没有文件管理器能直接打开这个目录。\n路径：下载/%1$s/</string>
+
+    <!-- ===== v2.6 下载列表带缩略图 + 收藏 ===== -->
+    <string name="dlpage_pinned_fmt">，收藏 %1$d 枚</string>
+    <string name="dlpage_no_style">无格调信息</string>
+    <string name="dlpage_pinned_on">已收藏，置顶显示</string>
+    <string name="dlpage_pinned_off">已取消收藏</string>
+    <string name="dlpage_clear_message_pinned_fmt">共 %1$d 条记录，其中 %2$d 条已收藏。\n\n「只清未收藏」：留下的 %2$d 条收藏项和它们的 .cube 都不动，清掉其余 %3$d 条（连带删文件）。\n「全部清记录」：列表清空，所有 .cube 文件保留在下载目录里。</string>
+    <string name="dlpage_clear_keep_pinned">只清未收藏</string>
+    <string name="dlpage_clear_all_records">全部清记录</string>
+    <string name="dlpage_detail_unavailable">这条记录没有关联的 LUT 编号，看不了详情</string>
+    <string name="dlpage_detail_hint_pair">← 拖动把手对比「原图 / LUT 效果」→ 样张由官方提供</string>
+    <string name="dlpage_detail_hint_after">套用后的官方样张（这条没有原图可对比）</string>
 
     <!-- ============================================================ 详情 / 对比控件 -->
     <string name="detail_badge_before">原图</string>
