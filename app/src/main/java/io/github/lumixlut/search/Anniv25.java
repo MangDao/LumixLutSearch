@@ -55,6 +55,44 @@ public final class Anniv25 {
         public String cardAsset()   { return "anniv25/" + key + "_card.jpg"; }
         public String beforeAsset() { return "anniv25/" + key + "_before.jpg"; }
         public String afterAsset()  { return "anniv25/" + key + "_after.jpg"; }
+
+        /**
+         * 写进 `lut` 表时用的 code。
+         *
+         * **必须带前缀**：`lut` 表里官方条目的 code 全是 `lut_XXXX`，
+         * 直接用 `a1` 这种短 key 万一哪天官方也发一个 `a1` 就撞了。
+         * 加 `anniv_` 前缀一眼能看出是专题，也不会撞。
+         *
+         * `Item.key` 仍保持 `a1` 不变 —— 它已经被下载记录用过，
+         * 改了会让老记录的 code 对不上。
+         */
+        public String lutCode() { return "anniv_" + key; }
+
+        /**
+         * 转成 {@link Lut}，好让收藏表能统一按 code 关联。
+         *
+         * 缩略图必须带 **`assets/` 前缀**：这些图打包在 APK 里，没有网络地址。
+         * {@link ImageLoader} 靠这个前缀分流（见它的 `enqueue`），
+         * 不加前缀会被当成相对路径拼成 https://.../anniv25/a1_card.jpg 去请求，
+         * 必然 404 —— 收藏页的缩略图就是一片空白（2026-12-07 实机发现）。
+         */
+        public Lut toLut() {
+            Lut l = new Lut();
+            l.code = lutCode();
+            l.title = title;
+            l.creatorName = creator;
+            l.creatorCode = "";          // 专题页没有作者 code
+            l.photoStyle = baseStyle;    // 「基于 STD」→ STD，可以复用格调筛选
+            l.genreCode = "";            // 页面没写题材
+            l.countryCode = "";
+            l.downloads = 0;             // 专题页没有下载量字段
+            l.overview = desc;
+            l.thumbPath = "assets/" + cardAsset();
+            l.thumbBefore = "assets/" + beforeAsset();
+            l.thumbAfter = "assets/" + afterAsset();
+            l.enriched = true;           // 字段都是全的，不需要再补
+            return l;
+        }
     }
 
     private Anniv25() { }
@@ -66,6 +104,23 @@ public final class Anniv25 {
     public static final String SOURCE_URL = REFERER;
 
     public static final List<Item> ITEMS = new ArrayList<>();
+
+    /**
+     * 按 `lut` 表里的 code 反查专题条目。
+     *
+     * 专题条目已经由 {@link Db#seedAnniv} 写进 lut 表，code 形如 `anniv_a1`。
+     * 收藏页/搜索页只回传一个 code，MainActivity 需要靠这个判断
+     * 「该用专题自己的详情页，还是普通详情页」。
+     *
+     * @return 找不到（不是专题条目）返回 null
+     */
+    public static Item byLutCode(String code) {
+        if (code == null || code.isEmpty()) return null;
+        for (Item it : ITEMS) {
+            if (it.lutCode().equals(code)) return it;
+        }
+        return null;
+    }
 
     static {
         ITEMS.add(new Item(

@@ -367,4 +367,52 @@ public class Store extends Db {
     public int dlCount() {
         return DlSql.dlCount(getReadableDatabase());
     }
+
+    // ============================================================ 愿望清单
+
+    /**
+     * 一条收藏记录：LUT 本身 + 收藏时间 + 是否已下载。
+     *
+     * 携带完整 {@link Lut} 而不是只存 code，是为了让收藏列表能直接复用
+     * 卡片渲染（缩略图、格调、下载量都在 Lut 里）。数据来自 JOIN，不是冗余存储。
+     */
+    public static class Fav {
+        public Lut lut = new Lut();
+        public long savedAt = 0L;
+        /** 这条是否已下载到本地（决定按钮显示「导入 LUMIX Lab」还是「去下载」）。 */
+        public boolean downloaded = false;
+    }
+
+    public void addFav(String code) {
+        FavSql.add(getWritableDatabase(), code);
+    }
+
+    public void removeFav(String code) {
+        FavSql.remove(getWritableDatabase(), code);
+    }
+
+    /** 切换收藏，返回切换后的状态。 */
+    public boolean toggleFav(String code) {
+        return FavSql.toggle(getWritableDatabase(), code);
+    }
+
+    public boolean isFav(String code) {
+        return FavSql.isFav(getReadableDatabase(), code);
+    }
+
+    public List<Fav> listFavs() {
+        return FavSql.list(getReadableDatabase());
+    }
+
+    public java.util.Set<String> favCodes() {
+        return FavSql.allCodes(getReadableDatabase());
+    }
+
+    public int favCount() {
+        return FavSql.count(getReadableDatabase());
+    }
+
+    public void clearFavs() {
+        FavSql.clear(getWritableDatabase());
+    }
 }

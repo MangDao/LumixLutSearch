@@ -44,6 +44,7 @@ public class SettingsActivity extends Activity {
     private static final String PAGE_LOOK = "look";
     private static final String PAGE_ABOUT = "about";
 
+
     private ScrollView scroller;
     private LinearLayout listBox;
     private LinearLayout boxSync;
@@ -168,6 +169,9 @@ public class SettingsActivity extends Activity {
         addEntry(card, getString(R.string.settings_look_section), lookSummary(),
                 () -> setPage(PAGE_LOOK));
         card.addView(Ui.divider(this));
+        addEntry(card, getString(R.string.update_check_now), updateSummary(),
+                this::checkUpdateNow);
+        card.addView(Ui.divider(this));
         addEntry(card, getString(R.string.mine_about), "",
                 () -> setPage(PAGE_ABOUT));
 
@@ -180,7 +184,7 @@ public class SettingsActivity extends Activity {
     }
 
     /** 一行：左标题 + 右摘要 + ›，整行可点（≥48dp）。 */
-    private void addEntry(LinearLayout card, String title, String summary, Runnable onClick) {
+    private View addEntry(LinearLayout card, String title, String summary, Runnable onClick) {
         LinearLayout row = Ui.row(this);
         row.setMinimumHeight(dp(52));
         row.setPadding(0, dp(12), 0, dp(12));
@@ -204,6 +208,7 @@ public class SettingsActivity extends Activity {
             onClick.run();
         });
         card.addView(row);
+        return row;
     }
 
     // ---------------------------------------------------------- 一级列表的摘要值
@@ -223,6 +228,41 @@ public class SettingsActivity extends Activity {
         if (!Prefs.hapticOn(this)) return getString(R.string.settings_row_haptic_off);
         String[] labels = getResources().getStringArray(R.array.settings_haptic_levels);
         return getString(R.string.settings_row_haptic_on_fmt, labels[Prefs.hapticLevel(this)]);
+    }
+
+    /**
+     * 「检查更新」这一行的副标题。
+     *
+     * 上次检查发现了比当前新的版本时显示「有新版本 vX.Y」，
+     * 否则显示当前版本号 —— 这样用户不点进也知道自己在什么版本上。
+     */
+    private String updateSummary() {
+        Updater.Info cached = Prefs.updaterCached(this);
+        if (cached != null) {
+            return getString(R.string.update_available_fmt, cached.tag);
+        }
+        return getString(R.string.update_check_sub_fmt, appVersion());
+    }
+
+    /**
+     * 手动检查更新。
+     *
+     * force=true：忽略 24 小时节流，用户主动点了就一定查。
+     */
+    private void checkUpdateNow() {
+        Toast2.show(this, getString(R.string.update_checking));
+        Updater.check(this, true, new Updater.Callback() {
+            @Override public void onResult(Updater.Info info) {
+                if (isFinishing() || isDestroyed()) return;
+                if (info == null) {
+                    // 没有新版。区分不了「查到了但一样」和「网络失败」——
+                    // 对用户来说结果相同（继续用现在的），统一提示即可。
+                    Toast2.show(SettingsActivity.this, getString(R.string.update_up_to_date));
+                    return;
+                }
+                Updater.showDialog(SettingsActivity.this, info);
+            }
+        });
     }
 
     private String lookSummary() {
@@ -653,8 +693,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void toast(String s) {
-        Toast t = Toast.makeText(this, s, Toast.LENGTH_LONG);
-        t.setGravity(Gravity.BOTTOM, 0, dp(80));
-        t.show();
+        // 走 Toast2：连续收藏/取消收藏时新提示能打断旧提示，不排队
+        Toast2.show(this, s);
     }
 }

@@ -359,9 +359,30 @@ public class DownloadsActivity extends Activity {
         aImport.setOnClickListener(v -> { dlg.dismiss(); doImportLumix(); });
         aShare.setOnClickListener(v -> { dlg.dismiss(); doShare(d); });
         aDel.setOnClickListener(v -> { dlg.dismiss(); confirmDelete(d); });
-        acts.addView(aImport, actLp(0));
-        acts.addView(aShare, actLp(1));
-        acts.addView(aDel, actLp(2));
+
+        // 收藏按钮排在最前，和详情页的位置一致（收藏在左、主操作在右）
+        if (d.code != null && !d.code.isEmpty()) {
+            final TextView aFav = actionBtn("");
+            final boolean[] on = { store.isFav(d.code) };
+            applyFavStyle(aFav, on[0]);
+            aFav.setOnClickListener(v -> {
+                boolean now = store.toggleFav(d.code);
+                on[0] = now;
+                applyFavStyle(aFav, now);
+                // 提示条要挂进 Dialog 的 root，否则会被弹层盖住
+                Toast2.show(this,
+                        getString(now ? R.string.fav_added_toast : R.string.fav_removed_toast),
+                        root);
+            });
+            acts.addView(aFav, actLp(0));
+            acts.addView(aImport, actLp(1));
+            acts.addView(aShare, actLp(2));
+            acts.addView(aDel, actLp(3));
+        } else {
+            acts.addView(aImport, actLp(0));
+            acts.addView(aShare, actLp(1));
+            acts.addView(aDel, actLp(2));
+        }
         col.addView(acts, Ui.lpMatch());
 
         dlg.setContentView(root);
@@ -406,6 +427,18 @@ public class DownloadsActivity extends Activity {
      * 宽度不够会折成两行，三个按钮高度不齐、显得很乱（2026-12-07 实机看到）。
      * 现在改成按内容宽度（WRAP_CONTENT）+ 均匀 distribute，文字永远单行。
      */
+    /** 收藏按钮的两种状态。用 ★/☆ 而不是文字，避免四个按钮在窄屏上换行。 */
+    private void applyFavStyle(TextView b, boolean fav) {
+        b.setText(fav ? "★" : "☆");
+        b.setTextSize(15f);
+        b.setTextColor(fav ? Ui.RANK_TOP : Ui.TEXT_SUB);
+        if (fav) {
+            b.setBackground(Ui.round(0x1FFFF3E0, Ui.R_BTN, this, null));
+        } else {
+            b.setBackground(Ui.rippleCard(this, Ui.R_BTN, Ui.LINE));
+        }
+    }
+
     private TextView actionBtn(String s) {
         TextView t = new TextView(this);
         t.setText(s);
@@ -851,8 +884,7 @@ public class DownloadsActivity extends Activity {
     }
 
     private void toast(String s) {
-        Toast t = Toast.makeText(this, s, Toast.LENGTH_LONG);
-        t.setGravity(Gravity.BOTTOM, 0, dp(80));
-        t.show();
+        // 走 Toast2：连续收藏/取消收藏时新提示能打断旧提示，不排队
+        Toast2.show(this, s);
     }
 }

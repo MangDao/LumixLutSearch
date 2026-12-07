@@ -64,6 +64,8 @@ public class MainActivity extends Activity {
     private static final int REQ_SEARCH = 1001;
     /** 详情页里「用自己的照片试这条 LUT」 */
     private static final int REQ_DETAIL_PHOTO = 1002;
+    /** 「我的收藏」里点了某条 → 回传 code，在这里打开同款详情弹层。 */
+    private static final int REQ_FAVORITES = 1004;
 
     /** 详情页加号点了之后，等着回填的对比控件和 LUT code */
     private CompareView pendingCompareView;
@@ -77,6 +79,8 @@ public class MainActivity extends Activity {
     private LinearLayout tabBar;
     private final List<View> tabViews = new ArrayList<>();
     private final List<TextView> tabLabels = new ArrayList<>();
+    /** 「我的」tab 上的更新红点（发现新版时显示）。 */
+    private View updateDot;
     /** 每个 tab 的选中指示条（2dp 高），跟 tabLabels 一一对应。 */
     private final List<View> tabIndicators = new ArrayList<>();
     private int tab = TAB_DISCOVER;
@@ -120,6 +124,32 @@ public class MainActivity extends Activity {
             showTab(TAB_DISCOVER);
             maybeAutoSync();
         }
+
+        // 静默查更新：一天最多一次，有新版本才在「我的」上挂红点，不弹窗。
+        // 这个 App 没有应用商店渠道，用户不主动去 GitHub 看就永远不知道有新版。
+        checkUpdateSilently();
+    }
+
+    /**
+     * 启动时的静默检查。
+     *
+     * 三个刻意为之的取舍：
+     *   1. **不弹窗** —— 用户刚打开 App 就想用，弹「发现新版本」很烦
+     *   2. 只在「我的」tab 上放个小红点，想更新的人自己会去找
+     *   3. 失败完全不提示 —— 查更新失败不影响用户当前要做的事
+     *
+     * `Updater.check` 内部有 24 小时节流，所以这里可以直接每次启动都调。
+     */
+    private void checkUpdateSilently() {
+        Updater.check(this, false, info -> {
+            if (isFinishing() || isDestroyed()) return;
+            updateDot.setVisibility(info != null ? View.VISIBLE : View.GONE);
+            if (info != null && tab == TAB_MINE) {
+                // 正好在「我的」页：重建一次让副标题显示新版号
+                dropTab(TAB_MINE);
+                showTab(TAB_MINE);
+            }
+        });
     }
 
     /** 用浏览器打开外部链接（25 周年专题的「更多」/ 素材来源）。 */
@@ -128,9 +158,7 @@ public class MainActivity extends Activity {
             startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
                     android.net.Uri.parse(url)));
         } catch (Exception e) {
-            android.widget.Toast t = android.widget.Toast.makeText(this,
-                    getString(R.string.anniv_dl_fail), android.widget.Toast.LENGTH_SHORT);
-            t.show();
+            toast(getString(R.string.anniv_dl_fail));
         }
     }
 
@@ -187,7 +215,27 @@ public class MainActivity extends Activity {
 
             TextView lb = Ui.text(this, names[i], 12f, Ui.TEXT_SUB, false);
             lb.setGravity(Gravity.CENTER);
-            cell.addView(lb);
+
+            if (i == TAB_MINE) {
+                // 「我的」文字右上角挂一个红点：发现新版时显示，其余时候 GONE。
+                // 用 FrameLayout 包一层而不是直接加在 cell 里 —— cell 是竖排的
+                // （文字在上、指示条在下），直接加会变成第三行，把 tab 撑高。
+                FrameLayout lbWrap = new FrameLayout(this);
+                lbWrap.addView(lb, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+                updateDot = new View(this);
+                updateDot.setBackground(Ui.round(Ui.RANK_TOP, 4f, this, null));
+                FrameLayout.LayoutParams dp2 = new FrameLayout.LayoutParams(dp(7), dp(7));
+                dp2.gravity = Gravity.TOP | Gravity.END;
+                dp2.setMargins(0, dp(2), dp(-3), 0);
+                updateDot.setLayoutParams(dp2);
+                updateDot.setVisibility(View.GONE);
+                lbWrap.addView(updateDot);
+                cell.addView(lbWrap);
+            } else {
+                cell.addView(lb);
+            }
 
             View ind = new View(this);
             ind.setBackgroundColor(Ui.ACCENT);
@@ -1111,6 +1159,13 @@ public class MainActivity extends Activity {
                 getString(R.string.mine_downloads_sub_fmt, store.dlCount()),
                 v -> startActivity(new Intent(this, DownloadsActivity.class)));
         box.addView(Ui.divider(this));
+        int favN = store.favCount();
+        addRow(box, getString(R.string.mine_favs),
+                favN > 0 ? getString(R.string.mine_favs_sub_fmt, favN)
+                        : getString(R.string.mine_favs_sub_empty),
+                v -> startActivityForResult(
+                        new Intent(this, FavoritesActivity.class), REQ_FAVORITES));
+        box.addView(Ui.divider(this));
         addRow(box, getString(R.string.mine_settings),
                 getString(R.string.mine_settings_sub),
                 v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -1395,6 +1450,53 @@ public class MainActivity extends Activity {
      * 面板滑上来时对比图先用卡片已经加载过的那张顶上（不再有空白等待），
      * 等官方原图就位后由 loadSamplePair 换成可拖动的左右对比。
      */
+    /**
+     * 详情页的收藏按钮：未收藏是空心星 + 「收藏」，已收藏是实心星 + 「已收藏」。
+     *
+     * 样式和左侧的下载按钮对齐（同样的内边距、14sp、圆角），但用描边而不是实色，
+     * 让「下载」保持唯一的主行动。宽度由外层的 weight=1 决定，和下载按钮严格等分。
+     *
+     * @param overlay 提示条要挂进的容器 —— 详情是 Dialog，必须传它自己的 root，
+     *                否则提示会被 Dialog 盖住（见 Toast2 的注释）
+     */
+    private TextView buildFavButton(final String code, final ViewGroup overlay) {
+        final TextView b = new TextView(this);
+        b.setTextSize(14f);
+        b.setTypeface(Ui.medium());
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(10), dp(11), dp(10), dp(11));
+        b.setSingleLine(true);
+        b.setEllipsize(null);
+
+        final boolean[] on = { store.isFav(code) };
+        applyFavBtn(b, on[0]);
+
+        b.setOnClickListener(v -> {
+            boolean now = store.toggleFav(code);
+            on[0] = now;
+            applyFavBtn(b, now);
+            Ui.tick(v);
+            // Toast2 会打断上一条：连点收藏/取消时，用户总是看到最后一次的结果
+            Toast2.show(this,
+                    getString(now ? R.string.fav_added_toast : R.string.fav_removed_toast),
+                    overlay);
+        });
+        return b;
+    }
+
+    private void applyFavBtn(TextView b, boolean fav) {
+        b.setText(getString(fav
+                ? R.string.fav_detail_toggle_on : R.string.fav_detail_toggle_off));
+        if (fav) {
+            // 已收藏：淡橙底 + 橙字，一眼能看出「已经收了」
+            b.setTextColor(Ui.RANK_TOP);
+            b.setBackground(Ui.round(0x1FFFF3E0, Ui.R_BTN, this, null));
+        } else {
+            b.setTextColor(Ui.TEXT);
+            b.setBackground(Ui.rippleCard(this, Ui.R_BTN, Ui.LINE));
+        }
+    }
+
     private void showDetail(Lut l) {
         final Dialog dlg = new Dialog(this);
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -1501,7 +1603,9 @@ public class MainActivity extends Activity {
         // 标签行用 WrapLayout：放不下换行，而不是溢出到弹层外面被裁
         WrapLayout meta = new WrapLayout(this).gaps(8, 8, this);
         meta.setPadding(0, dp(4), 0, dp(4));
-        meta.addView(metaChip(l.genreLabel()), metaChipLp());
+        // genreLabel() 空值返回 "—"，那是给「有题材但显示不出来」兜底的。
+        // 专题条目本来就没有题材，画个 "—" 芯片是噪音，直接跳过。
+        if (!l.genreCode.isEmpty()) meta.addView(metaChip(l.genreLabel()), metaChipLp());
         if (!l.photoStyle.isEmpty()) meta.addView(metaChip(l.photoStyle), metaChipLp());
         if (!l.countryCode.isEmpty()) meta.addView(metaChip(l.countryCode), metaChipLp());
         col.addView(meta);
@@ -1513,12 +1617,26 @@ public class MainActivity extends Activity {
             col.addView(ov);
         }
 
-        LinearLayout dl = Ui.primaryIconBtn(this, R.drawable.ic_download, getString(R.string.detail_download_btn));
-        LinearLayout.LayoutParams blp = Ui.lpMatch();
-        blp.setMargins(dp(20), dp(6), dp(20), dp(18));
-        sheet.addView(dl, blp);
+        // ---- 底部操作：收藏（左） + 下载（右），等宽并排 ----
+        //
+        // 收藏放左边而不是标题旁：用户看完图、读完简介，视线正好落到底部，
+        // 「收藏」和「下载」是同一个决策点的两个选项，摆在一起才合理。
+        LinearLayout actionBar = Ui.row(this);
+        LinearLayout.LayoutParams abLp = Ui.lpMatch();
+        abLp.setMargins(dp(20), dp(6), dp(20), dp(18));
+
+        final TextView favBtn = buildFavButton(l.code, root);
+        LinearLayout.LayoutParams fLp = Ui.lpWeight(1f);
+        fLp.rightMargin = dp(10);
+        actionBar.addView(favBtn, fLp);
+
+        LinearLayout dl = Ui.primaryIconBtn(this, R.drawable.ic_download,
+                getString(R.string.detail_download_btn));
+        actionBar.addView(dl, Ui.lpWeight(1f));
         // 主按钮补上按压反馈（原来只有水波纹，没有缩放；和卡片的手感统一）
         Ui.pressable(dl, () -> { Ui.tap(dl); dlg.dismiss(); doDownload(l); });
+
+        sheet.addView(actionBar, abLp);
 
         // 面板高度：短内容贴内容，超过屏高 86% 才钉上限并内部滚动
         final int screenW = getResources().getDisplayMetrics().widthPixels;
@@ -1685,53 +1803,89 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void doDownload(Lut l) {
-        ProgressDialog pd = busy(getString(R.string.dl_busy), l.line1());
+    /** 正在下载的条数（允许多条并行，进度条显示最近一条）。 */
+    private int downloading = 0;
+    /** 是否已经有下载占用了顶栏进度条——避免和后台同步的进度打架。 */
+    private boolean dlBarOwned = false;
+
+    /**
+     * 下载一条 LUT 的 .cube。**不阻塞界面**。
+     *
+     * 【为什么不用 ProgressDialog】
+     * 原来弹一个不可取消的对话框，整个界面被压住，用户只能干等——
+     * 而一次下载要几秒到十几秒，这期间连换个 LUT 看看都做不到。
+     *
+     * 现在改成：
+     *   1. 详情弹层立刻关掉（点下载 = 我要它了，不需要继续看）
+     *   2. HTTP 在 pool 线程跑，顶栏出现细进度条
+     *   3. 用户可以继续翻列表、看别的详情、收藏
+     *   4. 下完只弹一条底部提示，不挡任何东西
+     *
+     * 多任务并行是安全的：`store.recordDownload` 走 SQLite 自己的串行队列，
+     * 文件名里带 code，不会互相覆盖。
+     */
+    private void doDownload(final Lut l) {
+        downloading++;
+        showDlBar(0, l.line1());
+
         pool.execute(() -> {
             try {
-                Api.Progress p = mkProgress(pd);
+                // 下载期间的重试等待也走顶栏，不再弹对话框
+                Api.Progress p = (attempt, waitMs, cause) -> ui.post(() ->
+                        showDlBar(0, getString(R.string.dl_retry_fmt, l.line1(),
+                                attempt, waitMs / 1000)));
                 Downloader.Result r = Downloader.fetchAndSave(this, l.code, "grid33", p);
                 store.recordDownload(l, r.cubeName, r.bytes,
                         r.uri == null ? "" : r.uri.toString(), r.displayPath);
-                ui.post(() -> { pd.dismiss(); afterDownload(l, r); });
+
+                ui.post(() -> {
+                    downloading--;
+                    if (downloading == 0) hideDlBar();
+                    // 「我的下载」数字会变
+                    dropTab(TAB_MINE);
+                    // 只弹提示条；想导入的话去「我的下载」或详情页都有入口
+                    toast(getString(R.string.dl_done_toast_fmt, l.line1()));
+                });
             } catch (Exception e) {
                 ui.post(() -> {
-                    pd.dismiss();
-                    new AlertDialog.Builder(this)
-                            .setTitle(getString(R.string.dl_failed))
-                            .setMessage(String.valueOf(e.getMessage()))
-                            .setPositiveButton(getString(R.string.common_ok), null).show();
+                    downloading--;
+                    if (downloading == 0) hideDlBar();
+                    toast(getString(R.string.dl_failed_toast_fmt,
+                            l.line1(), String.valueOf(e.getMessage())));
                 });
             }
         });
     }
 
-    private void afterDownload(Lut l, Downloader.Result r) {
-        boolean hasLumix = Downloader.isLumixInstalled(this);
-        String msg = getString(R.string.dl_done_message_fmt,
-                r.cubeName, r.displayPath, Ui.num(r.bytes), l.code, r.cubeName);
+    /**
+     * 顶栏进度条（下载用）。
+     *
+     * 和预载/补齐共用同一个 ProgressBar 控件，但用 {@code dlBarOwned} 标记
+     * 「现在这条是下载在用」——否则后台同步正好也在跑时，会抢同一个控件，
+     * 数字来回跳。
+     */
+    private void showDlBar(int done, String label) {
+        if (bar == null) return;
+        dlBarOwned = true;
+        bar.setVisibility(View.VISIBLE);
+        if (done <= 0) {
+            // 下载没有字节级进度回调，用不确定模式（来回跑的那条）
+            bar.setIndeterminate(true);
+        } else {
+            bar.setIndeterminate(false);
+            bar.setMax(done);
+            bar.setProgress(done);
+        }
+        barText.setVisibility(View.VISIBLE);
+        barText.setText(label);
+    }
 
-        AlertDialog.Builder ab = new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dl_done_title))
-                .setMessage(msg)
-                .setPositiveButton(getString(hasLumix
-                        ? R.string.dl_open_lumix : R.string.common_ok), null)
-                .setNeutralButton(getString(R.string.dl_open_other), null)
-                .setNegativeButton(getString(R.string.common_close), null);
-        AlertDialog d = ab.create();
-        d.setOnShowListener(x -> {
-            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                if (hasLumix && !Downloader.launchLumix(this)) toast(getString(R.string.dl_lumix_missing));
-                d.dismiss();
-            });
-            d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-                if (!Downloader.tryOpenWith(this, r.uri, "application/octet-stream")) {
-                    toast(getString(R.string.dl_no_app));
-                }
-                d.dismiss();
-            });
-        });
-        d.show();
+    private void hideDlBar() {
+        if (bar == null) return;
+        dlBarOwned = false;
+        bar.setIndeterminate(false);
+        bar.setVisibility(View.GONE);
+        barText.setVisibility(View.GONE);
     }
 
     // ============================================================ 小工具
@@ -1752,6 +1906,9 @@ public class MainActivity extends Activity {
     }
 
     private void setBar(int done, int total) {
+        // 下载正在占用进度条时让给下载：预载/补齐是长时间任务，
+        // 而下载是用户刚刚主动点出来的，优先给后者反馈更符合直觉
+        if (dlBarOwned) return;
         bar.setVisibility(View.VISIBLE);
         bar.setMax(Math.max(1, total));
         bar.setProgress(done);
@@ -1760,14 +1917,19 @@ public class MainActivity extends Activity {
     }
 
     private void hideBar() {
+        if (dlBarOwned) return;
         bar.setVisibility(View.GONE);
         barText.setVisibility(View.GONE);
     }
 
+    /**
+     * 底部提示条。
+     *
+     * 走 {@link Toast2} 而不是系统 Toast：收藏是连点操作，系统 Toast 会排队，
+     * 用户点两下要等两三秒才看到第二次反馈。见 Toast2 的注释。
+     */
     private void toast(String s) {
-        Toast t = Toast.makeText(this, s, Toast.LENGTH_LONG);
-        t.setGravity(Gravity.BOTTOM, 0, dp(90));
-        t.show();
+        Toast2.show(this, s);
     }
 
     private String appVersion() {
@@ -1910,13 +2072,21 @@ public class MainActivity extends Activity {
             applyPhotoForCompare(data.getData());
             return;
         }
-        if (req == REQ_SEARCH && res == RESULT_OK && data != null) {
+        if ((req == REQ_SEARCH || req == REQ_FAVORITES) && res == RESULT_OK && data != null) {
             final String code = data.getStringExtra(SearchActivity.EXTRA_CODE);
             if (code == null || code.isEmpty()) return;
-            // 搜索页只回传 code，详情数据在这里按 code 取 —— 详情弹窗只有这一份实现
+
+            // 专题条目要走它自己的详情页：那边有金标、「素材由松影俱乐部提供」
+            // 这类专属文案，而且下载走的是 zip 包（一个包里可能有 warm/cold 两个 cube），
+            // 跟普通 LUT 的单文件下载不是一回事。
+            // 用标准详情页打开专题条目会丢掉这些差别（2026-12-07 实机发现）。
+            final Anniv25.Item anniv = Anniv25.byLutCode(code);
+            if (anniv != null) {
+                Anniv25Ui.showDetail(this, anniv);
+                return;
+            }
+
             pool.execute(() -> {
-                Store.Filter f = new Store.Filter();
-                f.limit = 500;
                 final Lut found = store.byCode(code);
                 ui.post(() -> {
                     if (found != null) showDetail(found);
@@ -1953,5 +2123,12 @@ public class MainActivity extends Activity {
             dropTab(TAB_MINE);
             showTab(TAB_MINE);
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // 提示条持有 Activity 引用，销毁时清掉
+        Toast2.detach(this);
     }
 }

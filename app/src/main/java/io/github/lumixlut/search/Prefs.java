@@ -240,4 +240,68 @@ public final class Prefs {
             // 个别 ROM 没实现：忽略，界面继续按系统走
         }
     }
+
+    // ============================================================ 检查更新
+
+    // 三个字段分别在不同线程读写（UI 判断红点、后台线程写结果），
+    // 这里都用 apply() 异步落盘 —— 不需要 commit 的同步开销。
+    // 缓存存的是 5 个字符串而不是序列化对象：SharedPreferences 本来就是干这个的，
+    // 序列化反而多一层要维护的格式。
+
+    public static long updaterLastCheck(Context c) {
+        return sp(c).getLong("updater_last_check", 0L);
+    }
+
+    public static void setUpdaterLastCheck(Context c, long t) {
+        sp(c).edit().putLong("updater_last_check", t).apply();
+    }
+
+    /** 上次检查发现的新版；没有新版时存的是空串。 */
+    public static void setUpdaterCached(Context c, Updater.Info info) {
+        android.content.SharedPreferences.Editor e = sp(c).edit();
+        if (info == null) {
+            e.putString("updater_tag", "").apply();
+            return;
+        }
+        e.putString("updater_tag", info.tag)
+                .putString("updater_name", info.name)
+                .putString("updater_notes", info.notes)
+                .putString("updater_apk_url", info.apkUrl)
+                .putString("updater_apk_name", info.apkName)
+                .putString("updater_page_url", info.pageUrl)
+                .putLong("updater_apk_bytes", info.apkBytes)
+                .apply();
+    }
+
+    /**
+     * 读回上次缓存的新版信息。
+     *
+     * 没有缓存、或缓存的 tag 已经不比当前版本新（用户升级过了）时返回 null ——
+     * 这一步很关键：用户装完新版再打开，红点必须自己消失。
+     */
+    public static Updater.Info updaterCached(Context c) {
+        android.content.SharedPreferences p = sp(c);
+        String tag = p.getString("updater_tag", "");
+        if (tag.isEmpty()) return null;
+        if (!Updater.isNewer(c, tag)) return null;
+
+        Updater.Info info = new Updater.Info();
+        info.tag = tag;
+        info.name = p.getString("updater_name", tag);
+        info.notes = p.getString("updater_notes", "");
+        info.apkUrl = p.getString("updater_apk_url", "");
+        info.apkName = p.getString("updater_apk_name", "");
+        info.pageUrl = p.getString("updater_page_url", Updater.RELEASES_PAGE);
+        info.apkBytes = p.getLong("updater_apk_bytes", 0L);
+        return info;
+    }
+
+    /** 用户点过「稍后」的版本号，同一个版本不再主动弹。 */
+    public static String updaterSkipTag(Context c) {
+        return sp(c).getString("updater_skip_tag", "");
+    }
+
+    public static void setUpdaterSkipTag(Context c, String tag) {
+        sp(c).edit().putString("updater_skip_tag", tag == null ? "" : tag).apply();
+    }
 }

@@ -226,17 +226,23 @@ public final class Anniv25Ui {
         desc.setPadding(0, dp(host, 10), 0, 0);
         col.addView(desc);
 
-        // 下载（钉在面板底部，和普通 LUT 的详情一致）
+        // ---- 底部：收藏（左） + 下载（右），等宽并排，和普通 LUT 的详情完全一致 ----
+        LinearLayout actionBar = Ui.row(host);
+        LinearLayout.LayoutParams abLp = Ui.lpMatch();
+        abLp.setMargins(dp(host, 20), dp(host, 6), dp(host, 20), dp(host, 18));
+
+        actionBar.addView(buildFavButton(host, it, root), favLp(host));
+
         LinearLayout dl = Ui.primaryIconBtn(host, R.drawable.ic_download,
                 host.getString(R.string.anniv_dl_btn));
-        LinearLayout.LayoutParams blp = Ui.lpMatch();
-        blp.setMargins(dp(host, 20), dp(host, 6), dp(host, 20), dp(host, 18));
-        sheet.addView(dl, blp);
+        actionBar.addView(dl, Ui.lpWeight(1f));
         Ui.pressable(dl, () -> {
             Ui.tap(dl);
             dlg.dismiss();
             download(host, it);
         });
+
+        sheet.addView(actionBar, abLp);
 
         // 面板最多 86% 屏高：超出时把 ScrollView 变成 weight 区（按钮始终可见）
         final int maxH = (int) (host.getResources().getDisplayMetrics().heightPixels * 0.86f);
@@ -277,6 +283,64 @@ public final class Anniv25Ui {
                         return true;
                     }
                 });
+    }
+
+    /** 收藏按钮占一半宽，右侧留 10dp 给下载按钮当间隔。 */
+    private static LinearLayout.LayoutParams favLp(Activity host) {
+        LinearLayout.LayoutParams p = Ui.lpWeight(1f);
+        p.rightMargin = dp(host, 10);
+        return p;
+    }
+
+    /**
+     * 专题条目的收藏按钮。
+     *
+     * 和主详情页那颗行为完全一致：未收藏「☆ 收藏」、已收藏「★ 已收藏」，
+     * 点一下切换并弹打断式提示条（{@link Toast2}）。
+     *
+     * 数据层直接走 `Store.toggleFav(code)` —— 专题条目已经由
+     * {@link Db#seedAnniv} 写进了 lut 表，所以和官方 LUT 共用同一套收藏逻辑，
+     * 这里没有任何特殊分支。
+     *
+     * @param overlay 提示条要挂进的容器。详情是 Dialog，必须传它自己的 root，
+     *                否则提示会被 Dialog 盖住（见 Toast2 的注释）
+     */
+    private static TextView buildFavButton(final Activity host, final Anniv25.Item it,
+                                          final ViewGroup overlay) {
+        final Store store = new Store(host);
+        final String code = it.lutCode();
+
+        final TextView b = new TextView(host);
+        b.setTextSize(14f);
+        b.setTypeface(Ui.medium());
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(host, 10), dp(host, 11), dp(host, 10), dp(host, 11));
+        b.setSingleLine(true);
+        b.setEllipsize(null);
+
+        applyFavStyle(host, b, store.isFav(code));
+
+        b.setOnClickListener(v -> {
+            boolean now = store.toggleFav(code);
+            applyFavStyle(host, b, now);
+            Ui.tick(v);
+            Toast2.show(host,
+                    host.getString(now ? R.string.fav_added_toast : R.string.fav_removed_toast),
+                    overlay);
+        });
+        return b;
+    }
+
+    private static void applyFavStyle(Activity host, TextView b, boolean fav) {
+        b.setText(host.getString(fav
+                ? R.string.fav_detail_toggle_on : R.string.fav_detail_toggle_off));
+        if (fav) {
+            b.setTextColor(Ui.RANK_TOP);
+            b.setBackground(Ui.round(0x1FFFF3E0, Ui.R_BTN, host, null));
+        } else {
+            b.setTextColor(Ui.TEXT);
+            b.setBackground(Ui.rippleCard(host, Ui.R_BTN, Ui.LINE));
+        }
     }
 
     // ======================================================== 下载

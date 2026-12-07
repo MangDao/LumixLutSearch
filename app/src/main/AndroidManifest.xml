@@ -49,6 +49,14 @@
             android:theme="@style/ChildTheme"
             android:parentActivityName=".MainActivity" />
 
+        <!-- 我的收藏：愿望清单，没下载过的 LUT 也能记下来 -->
+        <activity
+            android:name=".FavoritesActivity"
+            android:exported="false"
+            android:label="@string/fav_title"
+            android:theme="@style/ChildTheme"
+            android:parentActivityName=".MainActivity" />
+
         <!-- 设置：自动更新频率 + 离线样张缓存 -->
         <activity
             android:name=".SettingsActivity"
@@ -76,6 +84,17 @@
             android:label="@string/edit_title"
             android:theme="@style/EditTheme"
             android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <!-- 检查更新：把下载好的 APK 交给系统安装器时要用 content:// URI。
+             Android 7.0+ 直接传 file:// 会抛 FileUriExposedException。
+             用自己写的极简 Provider 而不是 androidx 的 FileProvider ——
+             这个项目刻意不引 androidx（见 build.gradle），为一个功能拉全包不划算。
+             见 UpdateFileProvider 的类注释。 -->
+        <provider
+            android:name=".UpdateFileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
     </application>
 </manifest>

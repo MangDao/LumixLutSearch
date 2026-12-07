@@ -190,6 +190,13 @@ public class ImageLoader {
     }
 
     private void enqueue(final String path, final Callback cb, final boolean detail) {
+        // assets/ 前缀走本地：25 周年专题的图打包在 APK 里，没有网络地址。
+        // 放在最前面判断，避免被 url() 拼成 https://.../assets/anniv25/a1_card.jpg 去请求。
+        if (path != null && path.startsWith("assets/")) {
+            loadAsset(path, cb);
+            return;
+        }
+
         final String u = url(path);
         if (u.isEmpty()) {
             cb.onFailed();
@@ -222,6 +229,43 @@ public class ImageLoader {
         } catch (Throwable t) {
             finish(u, null);
         }
+    }
+
+    /**
+     * 从 APK 的 assets 里解码一张图。
+     *
+     * 25 周年专题的卡片/对比图是离线处理好打进包里的（见 Anniv25 的类注释），
+     * 所以它们没有 http 地址。走这里读 stream 解码，结果同样进内存缓存，
+     * 第二次进来就不用再读盘。
+     */
+    private void loadAsset(final String path, final Callback cb) {
+        Bitmap hit = cache.get(path);
+        if (hit != null && !hit.isRecycled()) {
+            cb.onLoaded(hit);
+            return;
+        }
+        final Context ctx = appCtx;
+        if (ctx == null) {
+            cb.onFailed();
+            return;
+        }
+        pool.execute(() -> {
+            Bitmap bmp = null;
+            java.io.InputStream in = null;
+            try {
+                in = ctx.getAssets().open(path.substring("assets/".length()));
+                bmp = android.graphics.BitmapFactory.decodeStream(in);
+            } catch (Throwable ignored) {
+            } finally {
+                if (in != null) try { in.close(); } catch (Throwable ignored) { }
+            }
+            final Bitmap b = bmp;
+            if (b != null) cache.put(path, b);
+            ui.post(() -> {
+                if (b == null) cb.onFailed();
+                else cb.onLoaded(b);
+            });
+        });
     }
 
     /** 真正的下载：磁盘 → 网络（失败重试一次）→ 解码 → 落盘 → 分发。 */
