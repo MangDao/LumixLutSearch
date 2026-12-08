@@ -415,6 +415,31 @@ HEADER lutapp-api-key: 111
 - [**ffmpeg-kit**](https://github.com/arthenica/ffmpeg-kit) — 视频转码（LGPL v3，唯一第三方依赖）
 - 以及每一位点 Star、提 Issue、帮忙测试的朋友 ⭐
 
+### 🤖 AI 协作
+
+这个项目在开发过程中使用了 AI 编程助手。按 [LLVM 的 AI 工具政策](https://llvm.org/docs/AIToolPolicy.html)
+的建议，凡是 AI 实质参与编写的提交，都在 commit message 末尾加 `Assisted-by` trailer 标明：
+
+```
+Assisted-by: DeepSeek:V4-Flash (DeepSeek)
+```
+
+**这里有三个刻意的区分：**
+
+| | 含义 |
+|---|---|
+| `Assisted-by` | 什么工具帮了忙 —— 相当于配料表 |
+| `Co-Authored-By` | 「我是这个团队的一员」—— 相当于给人发名牌，AI 不该拿 |
+| `Signed-off-by` | 「我用密钥为这次提交担保」—— 永远只属于人 |
+
+所以 AI **不进入 GitHub 的贡献者列表**（[deepseek-ai](https://github.com/deepseek-ai)
+是官方组织，没有专用 bot 账号，本来也绑不上头像），代码的最终责任
+始终由提交者承担 —— 每一行都经过人工审阅和真机实测。
+
+> [!NOTE]
+> 下面那张贡献者头像墙只认 GitHub 的真实 commit 记录，所以只有人类账号。
+> AI 的参与记录在上面的 commit trailer 里，用 `git log --grep="Assisted-by"` 可以看到。
+
 ### 贡献者
 
 感谢所有参与测试与反馈问题的朋友们！
