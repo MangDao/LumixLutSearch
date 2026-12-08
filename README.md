@@ -39,15 +39,15 @@
 <table>
 <tr>
 <td width="33%" valign="top">
-<img src="docs/screenshots/09-lang-picker.jpg" width="100%" /><br/>
+<img src="docs/screenshots/09-lang-picker.png" width="100%" /><br/>
 <sub><b>语言选择</b> · 自绘底部弹层，不是系统原生单选列表</sub>
 </td>
 <td width="33%" valign="top">
-<img src="docs/screenshots/10-lang-zh-tw.jpg" width="100%" /><br/>
+<img src="docs/screenshots/10-lang-zh-tw.png" width="100%" /><br/>
 <sub><b>繁體中文</b> · 影片 / 相片 / 搜尋 / 篩選（台湾用词，非字形直转）</sub>
 </td>
 <td width="33%" valign="top">
-<img src="docs/screenshots/11-lang-ja.jpg" width="100%" /><br/>
+<img src="docs/screenshots/11-lang-ja.png" width="100%" /><br/>
 <sub><b>日本語</b> · 動画 / 写真 / クリエイター / フォトスタイル（松下官方术语）</sub>
 </td>
 </tr>
