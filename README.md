@@ -1,5 +1,12 @@
 <!-- markdownlint-disable MD033 MD041 -->
 
+<p align="center">
+  <b>简体中文</b> ·
+  <a href="./README.zh-TW.md">繁體中文</a> ·
+  <a href="./README.en.md">English</a> ·
+  <a href="./README.ja.md">日本語</a>
+</p>
+
 <div align="center">
   <img src="docs/icon/icon-512.png" width="150" alt="LUT 搜索器" />
 
