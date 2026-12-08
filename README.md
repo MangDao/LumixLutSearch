@@ -124,6 +124,12 @@ LUMIX Lab 官方 App 能看 LUT、能下载，但**找起来很费劲**：
 命名规则固定为 `LumixLutSearch-<版本号>.apk`，到 Releases 页面找最新的那个即可。
 这个包和 v2.5 之后的包是同一个 debug 签名，可以覆盖安装、升级不丢数据。
 
+**固定下载链接**（永远指向最新版，可直接分享）：
+
+```
+https://github.com/MangDao/LumixLutSearch/releases/latest/download/LumixLutSearch-latest.apk
+```
+
 > [!NOTE]
 > **Android 8.0 及以上**，仅 **arm64-v8a**。编辑器需要 **OpenGL ES 3.0**
 > （不支持时只会提示，不会崩）。

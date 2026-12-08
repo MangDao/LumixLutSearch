@@ -124,6 +124,12 @@ and allow "install from unknown sources" on your phone.
 Naming is fixed as `LumixLutSearch-<version>.apk` — just grab the newest one on the Releases page.
 This build shares the same debug signing key as everything since v2.5, so it installs over the top without losing data.
 
+**Stable download link** (always points to the latest version, safe to share):
+
+```
+https://github.com/MangDao/LumixLutSearch/releases/latest/download/LumixLutSearch-latest.apk
+```
+
 > [!NOTE]
 > **Android 8.0 or later**, **arm64-v8a only**. The editor needs **OpenGL ES 3.0**
 > (if unsupported it shows a message instead of crashing).

@@ -1,159 +1,180 @@
-# 发布到 GitHub — 操作指引
+# 发版流程
 
-仓库已经准备好了（在 `D:\devenv\proj\LumixLutSearch`）：
-
-- ✅ 已 `git init` 并完成首次提交 `e6ab9f8`，分支已改为 `main`
-- ✅ `.gitignore` 挡住 `local.properties`（含你的本机 SDK 路径）、`.gradle/`、`build/`
-- ✅ `.gitattributes` 钉住换行符 —— **这一条很关键，见文末**
-- ✅ 已补 `gradlew` / `gradlew.bat` / `gradle/wrapper/`（原本没有，别人 clone 下来没法构建）
-- ✅ `README.md`（含 8 张截图）、`LICENSE`（MIT）
-- ✅ 已 clone 验证：40 个文件逐一 SHA256 一致，缺的只有 `local.properties`
+从改版本号到发完 Release 的完整步骤，照做即可。
 
 ---
 
-## 第 0 步：先设 git 身份（**你现在没设**）
+## 一、改版本号
 
-我查过了，`user.name` 和 `user.email` 都是空的。不设的话提交作者是错的。
+`app/build.gradle` 里两处，**必须同时改**：
 
-```bash
-git config --global user.name "你的名字"
-git config --global user.email "你的邮箱@example.com"
+```gradle
+versionCode 35        // 每次 +1，只能增不能减
+versionName "3.1.0"   // 用户看到的版本号
 ```
 
-> 邮箱建议用 GitHub 提供的隐私邮箱（形如 `12345678+用户名@users.noreply.github.com`），
-> 在 GitHub → Settings → Emails 里能查到，可以避免真实邮箱进提交历史。
+版本号怎么定：
+
+| 改了什么 | 版本号 | 例子 |
+|---|---|---|
+| 修 bug | 第三位 +1 | 3.1.0 → 3.1.1 |
+| 加功能（向下兼容） | 第二位 +1，第三位归零 | 3.1.0 → 3.2.0 |
+| 不兼容的大改 | 第一位 +1 | 3.1.0 → 4.0.0 |
 
 ---
 
-## 第 1 步：在 GitHub 上建仓库
+## 二、更新文档
 
-打开 https://github.com/new
+### CHANGELOG.md
 
-| 字段 | 填什么 |
+在文件顶部加新版本：
+
+```markdown
+## v3.2.0（2026-12-XX）
+
+一句话说清这版做了什么。
+
+### 为什么做
+...
+
+### 怎么实现
+...
+```
+
+### 四份 README —— 都要改
+
+`README.md` / `README.en.md` / `README.zh-TW.md` / `README.ja.md`
+
+必须同步的四处：
+
+| 内容 | 在哪 |
 |---|---|
-| Repository name | `LumixLutSearch`（或你喜欢的名字） |
-| Description | `LUMIX Lab 社区 LUT 的浏览 / 筛选 / 下载工具（非官方）` |
-| Public / Private | 看你，**Public** 才能让别人也用到 |
-| **Initialize this repository with** | **全部不要勾**（不要 README、不要 .gitignore、不要 License） |
+| APK 文件名和大小 | 「下载安装」表格 |
+| 版本号 | 「下载安装」表格 |
+| LUT 数量（210） | 「为什么需要它」 |
+| 字符串条数（327 / 127 个占位符） | 「多语言」 |
+| 目录条数（213） | 「实现说明」 |
 
-> 这一步**必须留空**。你已经有了 README / .gitignore / LICENSE，
-> 如果 GitHub 也生成一份，push 时会冲突（`refusing to merge unrelated histories`）。
-
-建完页面会显示仓库地址，形如：
-
-```
-https://github.com/<你的用户名>/LumixLutSearch.git
-```
+> 漏改英文版的话，外国用户看到的还是旧版本号。
 
 ---
 
-## 第 2 步：关联并推送
-
-在 `D:\devenv\proj\LumixLutSearch` 目录下：
-
-```bash
-git remote add origin https://github.com/<你的用户名>/LumixLutSearch.git
-git push -u origin main
-```
-
-**如果提示要密码**：GitHub 早已不支持账号密码，需要 **Personal Access Token**：
-
-1. https://github.com/settings/tokens → Generate new token (classic)
-2. 勾选 **`repo`** 权限
-3. 把生成的 token 当密码填进去
-
-或者改用 SSH（一次配好，以后不用输）：
-
-```bash
-ssh-keygen -t ed25519 -C "你的邮箱"
-# 把 ~/.ssh/id_ed25519.pub 的内容贴到 https://github.com/settings/keys
-git remote set-url origin git@github.com:<你的用户名>/LumixLutSearch.git
-git push -u origin main
-```
-
----
-
-## 第 3 步（可选）：发 Release 放 APK
-
-**不要把 APK 提交进仓库** —— 二进制文件会让仓库越来越臃肿，而且每次改代码都要重存一份。
-GitHub Releases 是专门放构建产物的。
-
-```bash
-git tag -a v2.2 -m "v2.2"
-git push origin v2.2
-```
-
-然后到 `https://github.com/<用户名>/LumixLutSearch/releases/new`：
-- Choose a tag 选 `v2.2`
-- 标题填 `v2.2`
-- 把 `LUT-Search-v2.2-debug.apk` 拖进附件区
-- 说明里贴上 README 里的更新记录
-
----
-
-## 关于「首次构建很慢」
-
-别人（以及你自己换台机器）第一次跑 `./gradlew` 时，wrapper 会去
-`services.gradle.org` 下载 Gradle 8.7 发行包（约 130 MB）。
-**国内直连这个地址常常很慢甚至卡死** —— 我在验证时它就卡在 0 MB。
-
-解决办法（改本机的 `gradle-wrapper.properties`，**不要提交这个改动**）：
-
-```properties
-# 腾讯云镜像
-distributionUrl=https\://mirrors.cloud.tencent.com/gradle/gradle-8.7-bin.zip
-```
-
-或改用本地已有的 Gradle（你机器上就有）：
-
-```bash
-D:\devenv\gradle-8.7\bin\gradle.bat assembleDebug
-```
-
-另外，Android 依赖本身走的是阿里云镜像
-（`settings.gradle` 里已配好 `maven.aliyun.com`），这块不用管。
-
----
-
-## 为什么 `.gitattributes` 是必需的
-
-这是我在准备仓库时发现并修掉的一个坑。
-
-`gradlew` 是 **shell 脚本**。Windows 上如果没有 `.gitattributes`，
-git 默认会把它的 LF 转成 CRLF 再入库，于是 **Linux / macOS 用户 clone 后执行会直接报**：
-
-```
-bad interpreter: /bin/sh^M: no such file or directory
-```
-
-我的 `.gitattributes` 按扩展名钉死了：
-
-```
-gradlew   text eol=lf      # shell 脚本，必须 LF
-*.bat     text eol=crlf    # Windows 批处理，必须 CRLF
-*.png     binary           # 图片别碰
-```
-
-提交后 `git add` **不再有 CRLF 警告**，说明生效了。
-
----
-
-## 之后改代码怎么发
+## 三、编译
 
 ```bash
 cd D:\devenv\proj\LumixLutSearch
-git add -A
-git commit -m "修复：xxx"
-git push
+./gradlew assembleRelease
+```
+
+产物：`app/build/outputs/apk/release/app-release.apk`
+
+装到手机上验证一遍再发：
+
+```bash
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell dumpsys package io.github.lumixlut.search | grep versionName
 ```
 
 ---
 
-## 附：这次交付里没进仓库的文件
+## 四、提交并打标签
 
-| 文件 | 为什么没进 |
+```bash
+git add -A
+git commit -m "feat(v3.2.0): 一句话说明"
+
+git tag -a v3.2.0 -m "v3.2.0 简短说明"
+git push origin main
+git push origin v3.2.0
+```
+
+---
+
+## 五、发 Release 并上传两个 APK
+
+> **这一步是重点。** 每个 Release 要传**两个** APK，文件名不同，内容完全一样。
+
+### 为什么传两份
+
+| 文件名 | 用途 |
 |---|---|
-| `local.properties` | 含本机 SDK 路径，每台机器不同 |
-| `app/build/`、`.gradle/` | 构建产物，能重新生成 |
-| `LUT-Search-v2.2-debug.apk` | 二进制产物，走 Releases 而不是提交 |
-| `为什么导入的LUT没有详情按钮.md` | 独立分析文档，不属于代码仓库（想放可以把 `docs/` 里） |
+| `LumixLutSearch-3.2.0.apk` | 带版本号，存档用，能看出是哪个版本 |
+| `LumixLutSearch-latest.apk` | **不带宽本号**，让固定链接永远有效 |
+
+固定链接是这样工作的 —— 它指向「最新 Release 里名字叫 `LumixLutSearch-latest.apk` 的附件」：
+
+```
+https://github.com/MangDao/LumixLutSearch/releases/latest/download/LumixLutSearch-latest.apk
+```
+
+只要每个版本都传一份这个名字的文件，链接就永远不用改。**换了名字链接就断。**
+
+### 怎么传
+
+**方式一：网页上传**
+
+1. 打开 https://github.com/MangDao/LumixLutSearch/releases/new
+2. Choose a tag 选刚推的 `v3.2.0`
+3. 标题填 `v3.2.0 简短说明`
+4. 说明区把 CHANGELOG 对应段落粘进去
+5. 把 `app-release.apk` 拖进附件区，**然后改名为 `LumixLutSearch-3.2.0.apk`**
+6. 再拖同一个文件一次，改名为 `LumixLutSearch-latest.apk`
+7. 发布
+
+**方式二：命令行**（`gh` 不可用时用 API）
+
+```python
+import json, os, urllib.request
+
+T = os.environ["GITHUB_TOKEN"]
+RID = 0          # 先建 Release 拿到 id
+SRC = "app/build/outputs/apk/release/app-release.apk"
+VERSION = "3.2.0"
+
+data = open(SRC, "rb").read()
+# 两份都要传，内容同一个文件
+for name in (f"LumixLutSearch-{VERSION}.apk", "LumixLutSearch-latest.apk"):
+    url = f"https://uploads.github.com/repos/MangDao/LumixLutSearch/releases/{RID}/assets?name={name}"
+    req = urllib.request.Request(url, data=data, method="POST",
+        headers={"Authorization": f"token {T}",
+                 "Content-Type": "application/vnd.android.package-archive",
+                 "Content-Length": str(len(data))})
+    with urllib.request.urlopen(req) as r:
+        d = json.loads(r.read())
+    print("OK", d["name"], round(d["size"]/1024/1024, 1), "MB")
+```
+
+---
+
+## 六、发完验证
+
+```bash
+# 带版本号的链接
+curl -sI https://github.com/MangDao/LumixLutSearch/releases/download/v3.2.0/LumixLutSearch-3.2.0.apk | head -1
+
+# 固定链接（重点验这个）
+curl -sI https://github.com/MangDao/LumixLutSearch/releases/latest/download/LumixLutSearch-latest.apk | head -1
+```
+
+两个都要返回 `200`。
+
+---
+
+## 附：常用链接
+
+| 用途 | 链接 |
+|---|---|
+| 固定下载（永远最新） | `https://github.com/MangDao/LumixLutSearch/releases/latest/download/LumixLutSearch-latest.apk` |
+| Release 列表 | `https://github.com/MangDao/LumixLutSearch/releases` |
+| 建新 Release | `https://github.com/MangDao/LumixLutSearch/releases/new` |
+
+---
+
+## 附：踩过的坑
+
+| 坑 | 原因 |
+|---|---|
+| `gh` 命令不可用 | 这台机器安全策略拦截，改用 `GITHUB_TOKEN` + API |
+| 上传报 `FileNotFoundError` | `/tmp` 路径在 Git Bash 下不可见，用项目内相对路径 |
+| 固定链接 404 | 忘了传 `LumixLutSearch-latest.apk` 这份 |
+| 覆盖安装丢数据 | 签名不一致。本项目一直用 debug 签名，别换正式签名 |
