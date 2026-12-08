@@ -57,6 +57,16 @@ public final class Prefs {
         return sp(c).getString("detail_lang", "");
     }
 
+    /**
+     * 是否已经成功拉过一次官方目录。
+     *
+     * 用来判断「是不是第一次用」—— 不能看本地库条数，因为库里恒有 3 条
+     * 25 周年专题（Db.onCreate 的 seedAnniv 先写入），条数永远不为 0。
+     */
+    public static boolean hasCatalog(Context c) {
+        return sp(c).getLong(K_LAST, 0L) > 0;
+    }
+
     public static void setDetailLang(Context c, String lang) {
         sp(c).edit().putString("detail_lang", lang).apply();
     }
@@ -210,6 +220,40 @@ public final class Prefs {
 
     /** 本进程上一次真正下发过的档位；-1 = 还没下发过。 */
     private static int lookApplied = -1;
+
+    // ---------------------------------------------------------- 语言
+
+    /**
+     * 语言档位。
+     *
+     * `LANG_FOLLOW` = 跟随系统。其余是强制指定。
+     *
+     * 【为什么不用 Android 13 的 per-app language】
+     * `LocaleManager.setApplicationLocales()` 是 33+ 才有的 API，本应用 minSdk 26。
+     * 用它就得写两套：33+ 走系统机制、26~32 自己包一层 Context。
+     * 而且 AGP 还需要额外的 `generateLocaleConfig` 配置。
+     *
+     * 这里统一走**自己包 Context**（见 {@link Lang#wrap}）：
+     * 26~34 行为一致，不依赖系统版本，也不用维护两套路径。
+     * 代价：切换后要重建 Activity 才生效 —— 反正改语言的瞬间本来就要重建。
+     */
+    public static final int LANG_FOLLOW = 0;
+    public static final int LANG_ZH = 1;      // 简体中文
+    public static final int LANG_EN = 2;
+    public static final int LANG_JA = 3;
+    public static final int LANG_ZH_TW = 4;   // 繁體中文（台灣／香港／澳門）
+
+    private static final String K_LANG = "app_language";
+
+    public static int language(Context c) {
+        int v = sp(c).getInt(K_LANG, LANG_FOLLOW);
+        return (v < LANG_FOLLOW || v > LANG_ZH_TW) ? LANG_FOLLOW : v;
+    }
+
+    public static void setLanguage(Context c, int v) {
+        int k = (v < LANG_FOLLOW || v > LANG_ZH_TW) ? LANG_FOLLOW : v;
+        sp(c).edit().putInt(K_LANG, k).apply();
+    }
 
     /**
      * 把外观偏好下发给系统（只在 Android 12+ 有效）。

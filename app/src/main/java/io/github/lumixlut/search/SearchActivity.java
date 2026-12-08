@@ -39,6 +39,17 @@ import java.util.concurrent.Executors;
  * 详情弹窗（含滑动对比）只在 MainActivity 里有一份，不重复实现。
  */
 public class SearchActivity extends Activity {
+    /**
+     * 应用内语言切换的入口。
+     *
+     * 必须在 super 之前把 base 包一层，`getString()` / 布局才会走选定语言。
+     * 见 {@link Lang#wrap} 的注释（为什么不用 API 33 的 per-app locale）。
+     */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(Lang.wrap(base));
+    }
+
 
     public static final String EXTRA_CODE = "picked_code";
 
@@ -220,7 +231,7 @@ public class SearchActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         sb.append(l.creatorName.isEmpty() ? "—" : l.creatorName);
         if (!l.photoStyle.isEmpty()) sb.append("  ·  ").append(l.photoStyle);
-        sb.append("  ·  ").append(l.genreLabel());
+        sb.append("  ·  ").append(l.genreLabel(this));
         TextView m = Ui.text(this, sb.toString(), 11f, Ui.TEXT_SUB, false);
         m.setSingleLine(true);
         m.setEllipsize(TextUtils.TruncateAt.END);
@@ -417,7 +428,7 @@ public class SearchActivity extends Activity {
 
         StringBuilder sb = new StringBuilder();
         sb.append(l.creatorName.isEmpty() ? "—" : l.creatorName);
-        sb.append("  ·  ").append(l.genreLabel());
+        sb.append("  ·  ").append(l.genreLabel(this));
         if (!l.photoStyle.isEmpty()) sb.append("  ·  ").append(l.photoStyle);
         if (!l.countryCode.isEmpty()) sb.append("  ·  ").append(l.countryCode);
         TextView m = Ui.text(this, sb.toString(), 11f, Ui.TEXT_SUB, false);

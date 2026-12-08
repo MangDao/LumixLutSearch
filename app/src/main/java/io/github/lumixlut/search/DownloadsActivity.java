@@ -49,6 +49,17 @@ import java.util.Locale;
  * 用一个按格调着色的占位块顶上，不会出现空白洞。
  */
 public class DownloadsActivity extends Activity {
+    /**
+     * 应用内语言切换的入口。
+     *
+     * 必须在 super 之前把 base 包一层，`getString()` / 布局才会走选定语言。
+     * 见 {@link Lang#wrap} 的注释（为什么不用 API 33 的 per-app locale）。
+     */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(Lang.wrap(base));
+    }
+
 
     private Store store;
     private final List<Store.Dl> items = new ArrayList<>();
@@ -329,7 +340,7 @@ public class DownloadsActivity extends Activity {
         // ---- 格调标签 ----
         LinearLayout chips = Ui.row(this);
         chips.setPadding(0, 0, 0, dp(12));
-        String genre = (l != null) ? l.genreLabel() : d.genreLabel();
+        String genre = (l != null) ? l.genreLabel(this) : d.genreLabel(this);
         if (!genre.isEmpty()) chips.addView(metaChip(genre), metaChipLp());
         String style = (l != null) ? l.photoStyle : d.photoStyle;
         if (style != null && !style.isEmpty()) chips.addView(metaChip(style), metaChipLp());
@@ -337,6 +348,10 @@ public class DownloadsActivity extends Activity {
 
         // ---- 简介 ----
         String overview = (l != null) ? l.overview : "";
+        // 繁体档位：接口只给简体，显示前转一遍（见 ZhTw）
+        if (Prefs.language(this) == Prefs.LANG_ZH_TW && !overview.isEmpty()) {
+            overview = ZhTw.toTw(overview);
+        }
         if (!overview.isEmpty()) {
             TextView ov = Ui.body(this, overview);
             ov.setLineSpacing(dp(4), 1f);

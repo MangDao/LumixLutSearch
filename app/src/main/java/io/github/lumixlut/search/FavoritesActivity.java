@@ -34,6 +34,17 @@ import java.util.Locale;
  * 用户从下载列表切过来不会觉得是两个 App。
  */
 public class FavoritesActivity extends Activity {
+    /**
+     * 应用内语言切换的入口。
+     *
+     * 必须在 super 之前把 base 包一层，`getString()` / 布局才会走选定语言。
+     * 见 {@link Lang#wrap} 的注释（为什么不用 API 33 的 per-app locale）。
+     */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(Lang.wrap(base));
+    }
+
 
     private Store store;
     private final List<Store.Fav> items = new ArrayList<>();
@@ -248,7 +259,7 @@ public class FavoritesActivity extends Activity {
             // genreLabel() 在空值时返回 "—"，那是给「有题材但显示不出来」兜底的，
             // 专题条目本来就没有题材，显示一个破折号反而是噪音。
             // 这里按空值处理：有就显示，没有就跳过（2026-12-07 实机发现）。
-            String genre = l.genreCode.isEmpty() ? "" : l.genreLabel();
+            String genre = l.genreCode.isEmpty() ? "" : l.genreLabel(this);
             if (!genre.isEmpty() && !"—".equals(genre)) {
                 if (meta.length() > 0) meta.append("  ·  ");
                 meta.append(genre);

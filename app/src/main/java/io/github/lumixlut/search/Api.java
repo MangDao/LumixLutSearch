@@ -194,8 +194,32 @@ public final class Api {
 
     /** 按系统语言给出接口语言码。 */
     public static void setLang() {
-        String l = java.util.Locale.getDefault().getLanguage();
-        if ("zh".equals(l)) lang = "zh-CN";
+        setLang(Prefs.LANG_FOLLOW);
+    }
+
+    /**
+     * 按 App 内选定的语言档位给出接口语言码。
+     *
+     * 【为什么接口语言要跟 App 设置走】
+     * 服务端支持 zh-CN / ja / en 三种，返回的 overview（LUT 简介）就是对应语言。
+     * 原来只看系统语言，导致「App 切英文但简介还是中文」—— 用户会以为是翻译没做完。
+     * 现在 App 内选了什么语言，就用什么语言重拉一遍简介。
+     *
+     * 跟随系统（LANG_FOLLOW）时才回落到系统语言。
+     */
+    public static void setLang(int appLang) {
+        String l;
+        switch (appLang) {
+            case Prefs.LANG_ZH: l = "zh"; break;
+            // 繁體使用者：官方介面只提供 zh-CN / ja / en，没有 zh-TW。
+            // 与其退回英文，不如给简体中文 —— 資料内容一致，只是字形不同，
+            // 对繁体用户来说比英文好读得多。
+            case Prefs.LANG_ZH_TW: l = "zh"; break;
+            case Prefs.LANG_EN: l = "en"; break;
+            case Prefs.LANG_JA: l = "ja"; break;
+            default:            l = java.util.Locale.getDefault().getLanguage(); break;
+        }
+        if ("zh".equals(l)) lang = "zh-CN";     // 服务端只认 zh-CN 这个写法
         else if ("ja".equals(l)) lang = "ja";
         else lang = "en";
     }

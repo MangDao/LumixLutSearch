@@ -29,8 +29,12 @@ public class Db extends SQLiteOpenHelper {
      */
     static final int VERSION = 6;
 
+    /** 存一份 Context 给 seedAnniv 用（专题条目的简介要按语言取）。 */
+    private final Context appCtx;
+
     public Db(Context ctx) {
         super(ctx, NAME, null, VERSION);
+        this.appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
     }
 
     @Override
@@ -53,7 +57,7 @@ public class Db extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX ix_style ON lut(photo_style)");
         createDlTable(db);
         createFavTable(db);
-        seedAnniv(db);
+        seedAnniv(db, appCtx);
     }
 
     static void createDlTable(SQLiteDatabase db) {
@@ -99,7 +103,7 @@ public class Db extends SQLiteOpenHelper {
     @Override
     public void onOpen(SQLiteDatabase db) {
         super.onOpen(db);
-        try { seedAnniv(db); } catch (Exception ignored) { }
+        try { seedAnniv(db, appCtx); } catch (Exception ignored) { }
     }
 
     /**
@@ -119,9 +123,9 @@ public class Db extends SQLiteOpenHelper {
      * 是按 {@link Store.Filter} 查的，专题条目 genreCode 为空，不会混进
      * 题材筛选的结果里，只会在「全部」中出现。
      */
-    static void seedAnniv(SQLiteDatabase db) {
+    static void seedAnniv(SQLiteDatabase db, android.content.Context c) {
         for (Anniv25.Item it : Anniv25.ITEMS) {
-            Lut l = it.toLut();
+            Lut l = it.toLut(c);
             db.execSQL("INSERT OR REPLACE INTO lut ("
                             + "code,title,creator_code,creator_name,genre_code,photo_style,"
                             + "country_code,downloads,overview,thumb_path,thumb_before,"
@@ -161,7 +165,7 @@ public class Db extends SQLiteOpenHelper {
         }
         // 专题条目每次升级都要补：v6 之前的老库没有这 3 条
         if (o < 6) {
-            try { seedAnniv(db); } catch (Exception ignored) { }
+            try { seedAnniv(db, appCtx); } catch (Exception ignored) { }
         }
     }
 }

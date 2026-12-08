@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  界面文案唯一真源。
+
+  约定（2026-10-18 引入，做 strings.xml 迁移时定下，别随意破坏）：
+    1. 命名  <屏>_<用途>：settings_cache_desc / rank_empty / dl_btn_clear
+    2. 带参数的加 _fmt 后缀，用位置占位符 %1$s / %2$d（**别用裸 %s**，将来换语序不用改代码）
+    3. 换行写 \n；中文引号「」直接用；& < ' 需转义；带参字符串里的 % 要写 %%
+       **以空格开头/结尾的文案必须整段用双引号包住**（`" · 按下载量"`），
+       否则 AAPT 会把首尾 ASCII 空格吃掉 —— 实测踩过：`·` 前少一个空格，榜单摘要整行左移。
+       全角空格 U+3000（　）不会被吃，可以放心用
+    4. **不搬的**：格式化/单位片段（Ui.compact 的 "%.1f万"、以及代码里拼的 " 枚"/"枚 · "）、
+       日志 tag、异常消息（IOException 文案留在 throw 处，翻堆栈时最省事）
+    5. 数组类文案用 <string-array>，数组里的"键"（如自动更新的 open/1d/3d）仍留在代码，
+       文案与键分开，别混成一张表
+-->
+<resources>    <!-- Generated from values/strings.xml (繁體中文). See .gen_tw.py -->
+    <string name="app_name">LUT 搜尋器</string>
+    <string name="dl_title">我的下載</string>
+    <string name="fav_title">我的收藏</string>
+    <string name="fav_refresh">重新整理</string>
+    <string name="fav_clear">清除…</string>
+    <string name="fav_count_fmt">共 %1$d 個</string>
+    <string name="fav_count_dl_fmt">，其中 %1$d 個已下載</string>
+    <string name="fav_downloads_fmt">下載 %1$s</string>
+    <string name="fav_saved_fmt">收藏於 %1$s</string>
+    <string name="fav_badge_downloaded">  ·  ✓ 已下載</string>
+    <string name="fav_action_detail">查看詳情</string>
+    <string name="fav_action_goto_download">前往下載</string>
+    <string name="fav_removed_fmt">已取消收藏:%1$s</string>
+    <string name="fav_already_empty">收藏夾是空的</string>
+    <string name="fav_clear_title">清除收藏</string>
+    <string name="fav_clear_message_fmt">共 %1$d 個收藏。
+
+只清除收藏記錄，已下載的 .cube 檔案不受影響。</string>
+    <string name="fav_clear_ok">清除</string>
+    <string name="fav_cleared">收藏已清除</string>
+    <string name="fav_foot">點一筆查看 LUT 詳情；點星號取消收藏。
+收藏只是記下「想留著」，下載過的仍可在「我的下載」裡管理。</string>
+    <string name="fav_detail_toggle_on">★ 已收藏</string>
+    <string name="fav_detail_toggle_off">☆ 收藏</string>
+    <string name="fav_added_toast">已收藏</string>
+    <string name="fav_removed_toast">已取消收藏</string>
+    <string name="update_checking">正在檢查更新…</string>
+    <string name="update_title">發現新版本</string>
+    <string name="update_ver_fmt">新版本 %1$s　·　目前 %2$s</string>
+    <string name="update_size_fmt">安裝檔 %1$s MB</string>
+    <string name="update_later">稍後</string>
+    <string name="update_download_now">下載並安裝</string>
+    <string name="update_open_page">前往下載頁</string>
+    <string name="update_downloading">正在下載更新</string>
+    <string name="update_dl_done">下載完成，正在開啟安裝程式</string>
+    <string name="update_dl_failed">下載失敗，已轉到瀏覽器</string>
+    <string name="update_install_failed">無法啟動安裝程式:%1$s</string>
+    <string name="update_no_browser">沒有可用的瀏覽器</string>
+    <string name="update_up_to_date">已是最新版本</string>
+    <string name="update_failed">檢查更新失敗，請檢查網路</string>
+    <string name="update_available_fmt">發現新版本 %1$s</string>
+    <string name="update_check_now">檢查更新</string>
+    <string name="update_check_sub_fmt">目前 %1$s</string>
+    <string name="update_new_badge">有新版本</string>
+    <string name="settings_lang_section">語言</string>
+    <string name="settings_lang_follow">跟隨系統</string>
+    <string name="lang_pick_hint">切換後介面會立即重建。LUT 的名稱與簡介來自 Panasonic 官方介面，僅提供簡體中文 / 英文 / 日文三種，因此選擇繁體中文時這部分會顯示為簡體。</string><string name="settings_lang_desc">切換後介面會立即重建。LUT 的名稱與簡介來自 LUMIX Lab 官方介面，始終為原始語言，不隨此處設定改變。</string>
+    <string name="dl_done_toast_fmt">%1$s 已下載</string>
+    <string name="dl_failed_toast_fmt">%1$s 下載失敗:%2$s</string>
+    <string name="dl_retry_fmt">%1$s · 被限流，%3$d 秒後重試（第 %2$d 次）</string>
+    <string name="mine_favs">我的收藏</string>
+    <string name="mine_favs_sub_fmt">收藏了 %1$d 個 LUT</string>
+    <string name="mine_favs_sub_empty">還沒有收藏，在 LUT 詳情頁點收藏即可</string>
+    <string name="anniv_section">Panasonic 25 週年專屬及官方 LUT</string>
+    <string name="anniv_more">更多 ›</string>
+    <string name="anniv_badge">Panasonic 25 週年專屬 LUT</string>
+    <string name="anniv_badge_short">25th</string>
+    <string name="anniv_source">素材與介紹來自松影俱樂部（panasonicshuma.cn），非官方鏡像</string>
+    <string name="anniv_hint">← 拖動把手比較「原圖 / LUT 效果」 → 素材由松影俱樂部提供</string>
+    <string name="anniv_base_fmt">基於 %1$s</string>
+    <string name="anniv_dl_btn">下載 .cube</string>
+    <string name="anniv_dl_busy">正在下載…</string>
+    <string name="anniv_dl_done_title">下載完成</string>
+    <string name="anniv_dl_done_fmt">已儲存 %1$d 個 .cube:
+%2$s
+
+儲存到:%3$s</string>
+    <string name="anniv_dl_fail">下載失敗</string>
+    <string name="songying_title">Panasonic 25 週年專屬及官方 LUT</string>
+    <string name="songying_sub">素材與介紹來自松影俱樂部（panasonicshuma.cn）· 本工具非官方</string>
+    <string name="songying_vlt">VLT</string>
+    <string name="songying_empty">這個分類裡暫時沒有項目</string>
+    <string name="songying_shared_compare">官方兩版共用同一張對比圖</string>
+    <string name="songying_dl_fmt">下載 %1$s</string>
+    <string name="songying_dl_done_fmt">已儲存 %1$d 個檔案:
+%2$s
+
+儲存到:%3$s</string>
+    <string name="set_title">設定</string>
+    <string name="search_title">搜尋</string>
+    <string name="cd_search">搜尋</string>
+    <string name="cd_close">關閉</string>
+    <string name="cd_clear">清除</string>
+    <string name="cd_back">返回</string>
+    <string name="cd_filter">篩選</string>
+    <string name="cd_download">下載</string>
+    <string name="common_expand">展開</string>
+    <string name="common_collapse">收合</string>
+    <string name="common_ok">好</string>
+    <string name="common_cancel">取消</string>
+    <string name="common_close">關閉</string>
+    <string name="common_delete">刪除</string>
+    <string name="common_clear">清除</string>
+    <string name="common_expand_all">展開全部</string>
+    <string name="common_all">全部</string>
+    <string name="tab_discover">探索</string>
+    <string name="tab_rank">排行</string>
+    <string name="tab_filter">篩選</string>
+    <string name="tab_mine">我的</string>
+    <string name="tab_edit">編輯</string>
+    <string name="count_unit_fmt">%1$s 個</string>
+    <string name="discover_seg_all_fmt">全部 %1$d</string>
+    <string name="discover_seg_movie_fmt">影片 %1$d</string>
+    <string name="discover_seg_still_fmt">相片 %1$d</string>
+    <string name="discover_empty_lib">本機資料庫是空的 —— 到「我的」點「立即更新一次」。</string>
+    <string name="discover_empty_genre">這個題材下還沒有資料。</string>
+    <string name="discover_hot">熱門推薦</string>
+    <string name="discover_styles">依風格瀏覽</string>
+    <string name="discover_styles_empty">還沒有風格資料 —— 點下方「補齊風格」後這裡會出現分類。</string>
+    <string name="discover_styles_hint_fmt">共 %1$d 個風格，點「展開」查看全部</string>
+    <string name="discover_lib_section">本機資料庫</string>
+    <string name="discover_preload">預先載入全部</string>
+    <string name="discover_enrich">補齊風格</string>
+    <string name="discover_style_dist">風格分布</string>
+    <string name="discover_foot_fmt">LUT 搜尋器 %1$s　資料來源:LUMIX Lab 官方介面。本工具非官方、與 Panasonic 無關聯。
+伺服器目錄實測共 199 筆，本機資料庫即全量。搜尋與篩選全部在本機 SQL 完成。</string>
+    <string name="mine_title">我的</string>
+    <string name="mine_section_content">內容</string>
+    <string name="mine_downloads">我的下載</string>
+    <string name="mine_downloads_sub_fmt">本工具下載過的 %1$d 個 .cube</string>
+    <string name="mine_settings">設定</string>
+    <string name="mine_settings_sub">自動更新頻率 · 離線樣張快取</string>
+    <string name="mine_lib_section">本機資料庫</string>
+    <string name="mine_lib_state_fmt">已收錄 %1$d 個，已補風格 %2$d 個</string>
+    <string name="mine_sync_fmt">上次同步:%1$s</string>
+    <string name="mine_about">關於</string>
+    <string name="mine_about_body">LUMIX Lab 社群 LUT 的搜尋 / 篩選 / 下載工具。
+非官方，與 Panasonic 無任何關聯。
+
+資料來自 LUMIX Lab 官方介面；篩選維度皆為伺服器端實際欄位，無文字推測。伺服器端不支援檢索與排序，因此全部在本機 SQL 完成。
+
+本工具不打包、不散布任何 LUT 檔案 —— 下載一律直連官方介面。</string>
+    <string name="firstrun_title">第一次使用</string>
+    <string name="firstrun_message">選擇怎麼把社群 LUT 目錄拉到本機:
+
+【完整預先載入】推薦
+  拉目錄 + 逐筆補齊風格與官方樣張。
+  約 3 分鐘。補齊後才能依風格篩選、才能看滑動對比。
+
+【快速開始】
+  只拉名稱 / 創作者 / 題材 / 國家 / 下載次數，約 30 秒。
+  風格與樣張之後隨時可以在「探索」頁補齊。</string>
+    <string name="firstrun_full">完整預先載入</string>
+    <string name="firstrun_quick">快速開始</string>
+    <string name="rank_title">排行</string>
+    <string name="rank_board_lut">LUT 榜</string>
+    <string name="rank_board_creator">作者榜</string>
+    <string name="rank_sort_lut">依下載次數排序</string>
+    <string name="rank_sort_creator">依總下載次數排序</string>
+    <string name="rank_only_fmt">只看 %1$s  ✕</string>
+    <string name="rank_hit_none">沒有符合</string>
+    <string name="rank_hit_fmt">符合 %1$d 個</string>
+    <string name="rank_creators_fmt">共 %1$d 位作者</string>
+    <string name="rank_note_lut"> · 依下載次數</string>
+    <string name="rank_note_creator"> · 依總下載次數（每個 LUT 的下載次數加總）</string>
+    <string name="rank_style_fmt"> · 風格 %1$s</string>
+    <string name="rank_country_fmt"> · 國家 %1$s</string>
+    <string name="rank_empty_creator">沒有符合條件的作者</string>
+    <string name="rank_empty_lut">沒有符合條件的 LUT</string>
+    <string name="rank_empty_lut_by_creator">這位作者沒有符合條件的 LUT</string>
+    <string name="filter_tab_cond">篩選條件</string>
+    <string name="filter_tab_empty_hint">風格與題材互斥（VLOG 只屬於影片，其餘風格都屬於相片），
+所以「相片 + VLOG」這類組合本來就是空的。
+減少一個條件…</string>
+    <string name="filter_tab_clear">清除條件，查看全部</string>
+    <string name="filter_sum_hit_fmt">符合 %1$d 個</string>
+    <string name="filter_sum_genre_fmt">題材 %1$d</string>
+    <string name="filter_sum_style_fmt">風格 %1$d</string>
+    <string name="filter_sum_country_fmt">國家 %1$d</string>
+    <string name="filter_sum_creator">創作者</string>
+    <string name="filter_sum_parts_fmt">　（%1$s）</string>
+    <string name="filter_sum_keyword_fmt">　關鍵字「%1$s」</string>
+    <string name="filter_sum_shared_hint">條件與「排行」頁共用，切換過去也一樣</string>
+    <string name="sync_auto_done_fmt">已自動更新目錄（%1$d 筆）</string>
+    <string name="sync_done_fmt">已同步 %1$d 筆</string>
+    <string name="sync_failed_fmt">更新失敗:%1$s</string>
+    <string name="sync_throttled_fmt">請求被限流，第 %1$d 次重試，等 %2$d 秒…</string>
+    <string name="sync_progress_fmt">進度 %1$d / %2$d</string>
+    <string name="sync_catalog_busy">更新目錄…</string>
+    <string name="sync_fetching">正在拉取</string>
+    <string name="preload_title">預先載入全部</string>
+    <string name="preload_message_fmt">拉取目錄 + 逐筆補齊風格與官方樣張。
+已補 %1$d / %2$d 個。
+已完成的部分會跳過。</string>
+    <string name="preload_start">開始</string>
+    <string name="preload_running">預先載入中…</string>
+    <string name="sync_catalog_running">同步目錄…</string>
+    <string name="busy_preparing">準備中</string>
+    <string name="preload_fetch_catalog">拉取目錄…</string>
+    <string name="preload_enrich_step_fmt">補齊第 %1$d/%2$d 個</string>
+    <string name="done_title">完成</string>
+    <string name="done_message_fmt">目錄 %1$d 筆
+補齊 %2$d 個
+本機共 %3$d 個</string>
+    <string name="error_title">發生錯誤</string>
+    <string name="enrich_all_done">風格與樣張都已補齊</string>
+    <string name="enrich_title">補齊風格 / 樣張</string>
+    <string name="enrich_message_fmt">待補 %1$d 個，約 %2$d 分鐘（伺服器端限流，快不了）。
+補齊後才有官方原圖可做滑動對比。
+也可以先補下載次數最高的 60 個。</string>
+    <string name="enrich_first_60">補 60 個</string>
+    <string name="enrich_all">全部</string>
+    <string name="enrich_running">補齊中…</string>
+    <string name="enrich_step_fmt">第 %1$d/%2$d 個</string>
+    <string name="enrich_done_fmt">補齊 %1$d 個</string>
+    <string name="styles_empty">還沒有風格資料，先「補齊風格」</string>
+    <string name="styles_dist_title">風格分布</string>
+    <string name="styles_dist_head_fmt">本機已補 %1$d 個
+
+</string>
+    <string name="styles_dist_row_fmt">%-12s %3d 個   %s 次
+</string>
+    <string name="styles_dist_note">
+風格代號取自官方原始碼，皆為實際欄位。</string>
+    <string name="detail_no_before_hint">官方未提供此 LUT 的原圖，只顯示效果圖</string>
+    <string name="detail_no_sample">此 LUT 沒有官方樣張</string>
+    <string name="detail_no_sample_hint">樣張需補齊詳情才有:回「探索」點「補齊風格」</string>
+    <string name="detail_download_btn">下載 .cube</string>
+    <string name="detail_label_creator">創作者:</string>
+    <string name="detail_label_genre">題材:</string>
+    <string name="detail_label_style">風格:</string>
+    <string name="detail_label_country">國家:</string>
+    <string name="detail_label_downloads">下載次數:</string>
+    <string name="detail_style_missing">未補齊</string>
+    <string name="detail_overview_prefix">
+簡介:</string>
+    <string name="detail_foot">
+
+點「下載」走官方介面取 33-grid .cube（17-grid 會被 LUMIX Lab 拒絕）。
+樣張為官方提供</string>
+    <string name="detail_samples_loading_fmt">樣張載入中… 已就緒 %1$d/2</string>
+    <string name="detail_samples_ready">← 拖動把手比較「原圖 / LUT 效果」→　樣張由官方提供</string>
+    <string name="detail_samples_after_only">（官方未提供此 LUT 的原圖，只顯示效果圖）</string>
+    <string name="detail_samples_failed">樣張載入失敗 · 點這裡重試</string>
+    <string name="dl_busy">下載中…</string>
+    <string name="dl_failed">下載失敗</string>
+    <string name="dl_done_title">下載完成</string>
+    <string name="dl_done_message_fmt">已解出:%1$s
+儲存到:%2$s
+官方封裝 %3$s 位元組
+
+社群 code:%4$s
+（匯入的 LUT 不帶這個 code，所以在 LUMIX Lab 裡沒有「Check Details」）
+
+接下來在 LUMIX Lab 裡:
+  LUT 庫 → 裝置 → 匯入 LUT → 在「下載」裡選 %5$s</string>
+    <string name="dl_open_lumix">開啟 LUMIX Lab</string>
+    <string name="dl_open_other">用其他應用程式開啟</string>
+    <string name="dl_lumix_missing">無法啟動 LUMIX Lab</string>
+    <string name="dl_no_app">系統沒有能開啟 .cube 的應用程式 —— 依上方路徑在 LUMIX Lab 裡匯入</string>
+    <string name="dl_not_in_lib">此 LUT 不在本機資料庫裡</string>
+    <string name="dlpage_refresh">重新整理</string>
+    <string name="dlpage_open_dir">開啟資料夾</string>
+    <string name="dlpage_clear">清除…</string>
+    <string name="dlpage_foot_fmt">點一筆查看 LUT 詳情；匯入 / 分享 / 刪除都在項目下方。
+檔案儲存在公開「下載/%1$s/」，任何檔案管理器都看得到。</string>
+    <string name="dlpage_count_fmt">共 %1$d 個</string>
+    <string name="dlpage_missing_fmt">，其中 %1$d 個檔案已不在</string>
+    <string name="dlpage_row_missing">  ·  ⚠ 檔案已不在</string>
+    <string name="dlpage_actions_path_fmt">位置:%1$s</string>
+    <string name="dlpage_actions_lut_fmt"> 
+對應 LUT:%1$s</string>
+    <string name="dlpage_path_unknown">（未記錄）</string>
+    <string name="dlpage_open">開啟</string>
+    <string name="dlpage_open_other">用其他應用程式開啟</string>
+    <string name="dlpage_import_lumix">匯入 LUMIX Lab</string>
+    <string name="dlpage_import_hint_fmt">已開啟 LUMIX Lab。
+接著走:LUT 庫 → 裝置 → 匯入 LUT → 選「下載/%1$s/」裡的檔案。</string>
+    <string name="dlpage_import_no_lumix_fmt">沒安裝 LUMIX Lab，或在「設定」裡把它停用了。
+手動匯入:開啟 LUMIX Lab → LUT 庫 → 裝置 → 匯入 LUT → 選「下載/%1$s/」裡的檔案。</string>
+    <string name="dlpage_share">分享</string>
+    <string name="dlpage_delete_ellipsis">刪除…</string>
+    <string name="dlpage_no_path">這筆記錄沒有可用路徑</string>
+    <string name="dlpage_no_opener_fmt">系統裡沒有能開啟 .cube 的應用程式 —— 用檔案管理器開啟「下載/%1$s/」即可</string>
+    <string name="dlpage_share_chooser_fmt">分享 %1$s</string>
+    <string name="dlpage_share_failed_fmt">分享失敗:%1$s</string>
+    <string name="dlpage_delete_title">刪除</string>
+    <string name="dlpage_delete_message_fmt">%1$s
+
+「刪除檔案」會連公開下載資料夾裡的這個 .cube 一起刪掉，刪了就找不回來（要重新下載）。
+只想讓這筆從清單消失的話…</string>
+    <string name="dlpage_delete_both">刪除檔案+記錄</string>
+    <string name="dlpage_delete_record_only">只刪記錄</string>
+    <string name="dlpage_deleted_both">已刪除檔案與記錄</string>
+    <string name="dlpage_deleted_record_only">已移除記錄，檔案保留</string>
+    <string name="dlpage_delete_file_failed">檔案沒刪掉（可能不屬於本應用程式），記錄已移除</string>
+    <string name="dlpage_clear_title">清除</string>
+    <string name="dlpage_clear_message_fmt">共 %1$d 筆記錄。
+
+「只清除記錄」:清單清空，.cube 檔案全部保留。
+「連檔案一起刪」:把公開下載資料夾裡的這些 .cube 一併刪除。</string>
+    <string name="dlpage_clear_both">連檔案一起刪</string>
+    <string name="dlpage_clear_records">只清除記錄</string>
+    <string name="dlpage_cleared_with_files_fmt">已清除記錄，刪除 %1$d 個檔案</string>
+    <string name="dlpage_cleared_keep_files">已清除記錄，檔案保留</string>
+    <string name="dlpage_already_empty">記錄已經是空的</string>
+    <string name="dlpage_no_file_manager_fmt">沒有檔案管理器能直接開啟這個資料夾。
+路徑:下載/%1$s/</string>
+    <string name="dlpage_pinned_fmt">，收藏 %1$d 個</string>
+    <string name="dlpage_no_style">無風格資訊</string>
+    <string name="dlpage_pinned_on">已收藏，置頂顯示</string>
+    <string name="dlpage_pinned_off">已取消收藏</string>
+    <string name="dlpage_clear_message_pinned_fmt">共 %1$d 筆記錄，其中 %2$d 筆已收藏。
+
+「只清除未收藏」:留下的 %2$d 筆收藏項目和它們的 .cube 都不動，清除其餘 %3$d 筆（連帶刪檔）。
+「全部清除記錄」:清單清空，所有 .cube 檔案保留在下載資料夾裡。</string>
+    <string name="dlpage_clear_keep_pinned">只清除未收藏</string>
+    <string name="dlpage_clear_all_records">全部清除記錄</string>
+    <string name="dlpage_detail_unavailable">這筆記錄沒有關聯的 LUT 編號，看不了詳情</string>
+    <string name="dlpage_detail_hint_pair">← 拖動把手比較「原圖 / LUT 效果」→ 樣張由官方提供</string>
+    <string name="dlpage_detail_hint_after">套用後的官方樣張（這筆沒有原圖可比較）</string>
+    <string name="detail_badge_before">原圖</string>
+    <string name="detail_badge_after">效果</string>
+    <string name="detail_before_pending">原圖載入中…</string>
+    <string name="common_never_synced">從未同步</string>
+    <string name="search_hint">搜尋標題 / 創作者 / 簡介</string>
+    <string name="search_action">搜尋</string>
+    <string name="search_no_suggest_fmt">沒有符合「%1$s」的 LUT。</string>
+    <string name="search_still_search_fmt">仍然搜尋「%1$s」</string>
+    <string name="search_suggest">建議</string>
+    <string name="search_all_results_fmt">搜尋「%1$s」查看全部結果</string>
+    <string name="search_history">搜尋記錄</string>
+    <string name="search_history_clear">清除</string>
+    <string name="search_history_tip">長按可刪除單筆</string>
+    <string name="search_hot">熱門搜尋</string>
+    <string name="search_hot_note">依本機記錄的實際下載次數排序，取前 12 個名稱作為熱詞。</string>
+    <string name="search_empty_lib">本機資料庫還是空的 —— 先回主畫面做一次「預先載入全部」。</string>
+    <string name="search_running">搜尋中…</string>
+    <string name="search_not_found_fmt">沒有找到「%1$s」。</string>
+    <string name="search_try_shorter">試試短一點的關鍵字（例如只打首字母）；
+或到「篩選」頁依風格 / 國家瀏覽全部 199 個。</string>
+    <string name="search_total_fmt">共 %1$d 筆符合</string>
+    <string name="search_group_title_creator">標題 / 創作者符合</string>
+    <string name="search_group_desc">簡介中出現</string>
+    <string name="filter_title">篩選</string>
+    <string name="filter_reset">重設</string>
+    <string name="filter_confirm">確定</string>
+    <string name="filter_group_genre">題材</string>
+    <string name="filter_group_style">風格</string>
+    <string name="filter_group_country">國家</string>
+    <string name="filter_group_sort">排序</string>
+    <string name="filter_genre_movie">影片</string>
+    <string name="filter_genre_still">相片</string>
+    <string name="filter_sort_downloads">下載次數</string>
+    <string name="filter_sort_title">名稱</string>
+    <string name="filter_need_enrich_fmt">本機還沒有%1$s資料 —— 先回主畫面點「補齊風格」。</string>
+    <string name="filter_ok_all_fmt">全部 %1$d 個</string>
+    <string name="filter_ok_applied_fmt">套用（%1$d 項）</string>
+    <string name="settings_sync_section">自動更新本機 LUT 資料庫</string>
+    <string name="settings_entry_sync">自動更新</string>
+    <string name="settings_row_sync_fmt">%1$s · 上次同步 %2$s</string>
+    <string name="settings_row_cache_fmt">已快取 %1$d 張 · %2$d MB</string>
+    <string name="settings_row_cache_off">未開啟（不寫入）</string>
+    <string name="settings_row_haptic_on_fmt">開 · 強度「%1$s」</string>
+    <string name="settings_row_haptic_off">關</string>
+    <string name="settings_row_look_follow_fmt">跟隨系統 · 系統目前是%1$s</string>
+    <string name="settings_footer_fmt">%1$s %2$s · 資料來自 LUMIX Lab 官方介面</string>
+    <string name="settings_sync_desc">到點後在啟動時於背景下拉一次目錄（新上架的 LUT + 最新下載次數），不阻塞介面。
+注意:只拉清單，不會把全部風格/樣張重新補一遍。</string>
+    <string name="settings_sync_state_fmt">上次同步:%1$s　·　本機 %2$d 筆</string>
+    <string name="settings_sync_now">立即更新一次</string>
+    <string name="settings_cache_section">離線樣張快取</string>
+    <string name="settings_cache_desc_fmt">官方介面為每個 LUT 提供兩張樣張（原圖 + 套用效果），滑動對比就是這兩張。
+預設不快取:看圖需要連網。開啟後會把樣張存到本機，離線也能拖動對比。
+代價:約 %1$d MB 空間（存在應用程式快取目錄，系統清理快取時可能被回收）。</string>
+    <string name="settings_cache_switch">把官方樣張快取到本機</string>
+    <string name="settings_cache_state_fmt">已快取 %1$d 張，佔 %2$d MB%3$s</string>
+    <string name="settings_cache_off_suffix">　（未開啟，不寫入）</string>
+    <string name="settings_cache_all">快取全部樣張</string>
+    <string name="settings_cache_clear">清除快取</string>
+    <string name="settings_cache_cleared">已清除</string>
+    <string name="settings_haptic_section">觸覺回饋</string>
+    <string name="settings_haptic_desc">切換頁籤、分段控制項、收合/展開、長按刪除、拖動對比把手時的一下輕震。
+強度只影響本應用程式；關掉開關就完全不震。</string>
+    <string name="settings_haptic_switch">開啟觸覺回饋</string>
+    <string name="settings_haptic_state_on_fmt">目前:開 · 強度「%1$s」</string>
+    <string name="settings_haptic_state_off">目前:關（點擊不會有任何震動）</string>
+    <string name="settings_look_section">外觀</string>
+    <string name="settings_look_desc">預設跟隨系統。選「淺色 / 深色」會覆蓋系統設定，只影響本應用程式，不跟隨系統的定時/日落規則。</string>
+    <string name="settings_look_unsupported_fmt">這個 Android 版本（%1$s）不支援單獨為某個應用程式指定深淺色，外觀跟隨系統設定。</string>
+    <string name="settings_look_state_follow_fmt">目前:跟隨系統 · 系統目前是%1$s</string>
+    <string name="settings_look_state_fixed_fmt">目前:%1$s（只影響本應用程式）</string>
+    <string name="settings_foot">伺服器目錄實測共 199 筆，本機資料庫就是全量。
+搜尋與篩選一直是純本機 SQL（伺服器端無全文檢索、不支援排序）。</string>
+    <string name="settings_syncing">正在更新目錄…</string>
+    <string name="settings_sync_throttled_fmt">被限流，第 %1$d 次重試，等 %2$d 秒…</string>
+    <string name="settings_sync_done_fmt">已同步 %1$d 筆（本機 %2$d 筆）</string>
+    <string name="settings_sync_failed_fmt">更新失敗:%1$s</string>
+    <string name="settings_cache_need_switch">請先勾選上方的開關</string>
+    <string name="settings_cache_empty_lib">本機資料庫是空的，先「預先載入全部」</string>
+    <string name="settings_cache_running">快取樣張…</string>
+    <string name="settings_cache_done_all">樣張已全部快取，可離線查看對比</string>
+    <string name="settings_cache_done_partial_fmt">完成，其中 %1$d 張沒取到（網路或伺服器端問題）</string>
+    <string-array name="settings_freq_labels">
+        <item>關閉</item>
+        <item>每 1 天</item>
+        <item>每 3 天</item>
+        <item>每 7 天</item>
+        <item>每 14 天</item>
+        <item>每 30 天</item>
+    </string-array>
+    <string-array name="settings_haptic_levels">
+        <item>輕</item>
+        <item>中</item>
+        <item>強</item>
+    </string-array>
+    <string-array name="settings_look_labels">
+        <item>跟隨系統</item>
+        <item>淺色</item>
+        <item>深色</item>
+    </string-array>
+</resources>

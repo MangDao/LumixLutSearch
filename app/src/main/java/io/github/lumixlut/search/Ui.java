@@ -74,7 +74,9 @@ public final class Ui {
      */
     public static void init(Context c) {
         loadHapticSettings(c);          // 触感设置每次 init 都重读（改完设置页能立刻生效）
-        Api.setLang();                 // 接口语言跟系统走（zh → zh-CN，服务端只认这个写法）
+        // 接口语言优先跟 App 内选的语言走，没选（跟随系统）才看系统语言。
+        // 服务端只认 zh-CN / ja / en 三种写法，其余一律回退 en。
+        Api.setLang(Prefs.language(c));
         // 外观偏好（浅色/深色/跟随系统）也在这里下发：每个界面进来都会调 init，
         // 等于全 app 唯一钩子；内部有"每进程只下发一次"的守卫，不会反复触发重建。
         Prefs.applyAppearance(c);
@@ -616,6 +618,20 @@ public final class Ui {
     }
 
     /** 淡入 + 轻微上移。用于内容出现、列表项、弹层内部块。 */
+    /**
+     * 直接显示，不做入场动画。
+     *
+     * 给「语言切换重建」用：用户本来就在这个页面上，只是文字变了，
+     * 再来一次淡入会像是「页面重新加载了一遍」，体感上就是延迟。
+     * （2026-12-08 反馈「切换语言有延迟」，实测 240ms 的淡入是主因之一）
+     */
+    public static void showInstant(final View v) {
+        if (v == null) return;
+        v.setAlpha(1f);
+        v.setTranslationY(0f);
+        v.animate().cancel();
+    }
+
     public static void fadeInUp(final View v, long delayMs) {
         if (v == null) return;
         v.setAlpha(0f);

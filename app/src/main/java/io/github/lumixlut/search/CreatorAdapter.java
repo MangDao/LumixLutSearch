@@ -109,7 +109,7 @@ public class CreatorAdapter extends BaseAdapter {
         // 复用视图：名次颜色每行都要重设，否则前三名的橙色会跟着滚动跑到别人身上
         h.rank.setTextColor(pos < 3 ? Ui.RANK_TOP : Ui.RANK_N);
         h.name.setText(k.name.isEmpty() ? k.code : k.name);
-        h.count.setText(k.count + " 枚 · " + k.code);
+        h.count.setText(h.count.getContext().getString(R.string.count_unit_fmt, String.valueOf(k.count)) + " · " + k.code);
         if (h.downloads != null) h.downloads.setText(Ui.compact(k.downloads));
     }
 }

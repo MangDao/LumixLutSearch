@@ -131,7 +131,7 @@ public final class Anniv25Ui {
         frame.addView(b, blp);
         card.addView(frame);
 
-        TextView t = Ui.text(host, it.title, 12.5f, Ui.TEXT, true);
+        TextView t = Ui.text(host, it.title(host), 12.5f, Ui.TEXT, true);
         t.setPadding(0, dp(host, 6), 0, 0);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -181,7 +181,7 @@ public final class Anniv25Ui {
 
         // 标题 + 关闭
         LinearLayout head = Ui.row(host);
-        TextView title = Ui.h1(host, it.title);
+        TextView title = Ui.h1(host, it.title(host));
         head.addView(title, Ui.lpWeight(1f));
         View close = Ui.iconButton(host, R.drawable.ic_close, 18f, Ui.TEXT_SUB,
                 Ui.ICON_TOUCH, host.getString(R.string.cd_close), dlg::dismiss);
@@ -221,7 +221,7 @@ public final class Anniv25Ui {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(chips);
 
-        TextView desc = Ui.body(host, it.desc);
+        TextView desc = Ui.body(host, it.desc(host));
         desc.setLineSpacing(dp(host, 3), 1f);
         desc.setPadding(0, dp(host, 10), 0, 0);
         col.addView(desc);

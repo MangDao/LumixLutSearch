@@ -1,5 +1,7 @@
 package io.github.lumixlut.search;
 
+import android.content.Context;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,7 +32,26 @@ public final class Anniv25 {
         public final String creator;
         /** 原图角标上的基线（「基于 STD」→ STD）；页面没写就空。 */
         public final String baseStyle;
+        /**
+         * 中文简介（松影俱乐部原文）。
+         *
+         * 【为什么这三条简介要手写三语，而不是像普通 LUT 那样走接口】
+         * 普通 LUT 的 overview 由 LUMIX Lab 接口按 `language` 参数返回，
+         * 切换语言后重拉一遍即可。但这三条的文案是硬编码在这里的 ——
+         * 它们是 25 周年专题页的原文，接口里根本没有对应条目。
+         * 所以只能自己翻译，见 {@link #desc(Context)}。
+         */
         public final String desc;
+        /** 英文简介。 */
+        public final String descEn;
+        /** 日文简介。 */
+        public final String descJa;
+        /** 繁体简介（台灣用語）。 */
+        public final String descTw;
+        /** 标题的英/日/繁体写法；专有名词（AgfaPhoto LeBox、Y2K）留空表示不翻译。 */
+        public final String titleEn;
+        public final String titleJa;
+        public final String titleTw;
         /**
          * 页面里这条目的预览图文件名 —— **用来在运行时定位当前有效的下载直链**。
          *
@@ -42,14 +63,49 @@ public final class Anniv25 {
         public final int cubeCount;
 
         Item(String key, String title, String creator, String baseStyle,
-             String desc, String previewName, int cubeCount) {
+             String desc, String descEn, String descJa, String descTw,
+             String titleEn, String titleJa, String titleTw,
+             String previewName, int cubeCount) {
             this.key = key;
             this.title = title;
             this.creator = creator;
             this.baseStyle = baseStyle;
             this.desc = desc;
+            this.descEn = descEn;
+            this.descJa = descJa;
+            this.descTw = descTw;
+            this.titleEn = titleEn;
+            this.titleJa = titleJa;
+            this.titleTw = titleTw;
             this.previewName = previewName;
             this.cubeCount = cubeCount;
+        }
+
+        /** 按当前界面语言取简介；没翻的语种回落到中文原文。 */
+        public String desc(Context c) {
+            return pick(c, desc, descEn, descJa, descTw);
+        }
+
+        /**
+         * 按当前界面语言取标题。
+         *
+         * AgfaPhoto LeBox 和 Y2K 是产品名/专名，各语言写法相同，
+         * 所以它们的 titleEn / titleJa 留空，这里回落到原文。
+         * 只有「千禧回声」需要翻译。
+         */
+        public String title(Context c) {
+            return pick(c, title, titleEn, titleJa, titleTw);
+        }
+
+        private static String pick(Context c, String zh, String en, String ja, String tw) {
+            int lv = Prefs.language(c);
+            String v;
+            if (lv == Prefs.LANG_EN) v = en;
+            else if (lv == Prefs.LANG_JA) v = ja;
+            else if (lv == Prefs.LANG_ZH_TW) v = tw;
+            else v = zh;
+            // 繁体没翻时回落到简体原文，而不是英文 —— 字形不同但能读
+            return (v == null || v.isEmpty()) ? zh : v;
         }
 
         public String cardAsset()   { return "anniv25/" + key + "_card.jpg"; }
@@ -76,17 +132,20 @@ public final class Anniv25 {
          * 不加前缀会被当成相对路径拼成 https://.../anniv25/a1_card.jpg 去请求，
          * 必然 404 —— 收藏页的缩略图就是一片空白（2026-12-07 实机发现）。
          */
-        public Lut toLut() {
+        public Lut toLut(Context c) {
             Lut l = new Lut();
             l.code = lutCode();
-            l.title = title;
+            l.title = title(c);
             l.creatorName = creator;
             l.creatorCode = "";          // 专题页没有作者 code
             l.photoStyle = baseStyle;    // 「基于 STD」→ STD，可以复用格调筛选
             l.genreCode = "";            // 页面没写题材
             l.countryCode = "";
             l.downloads = 0;             // 专题页没有下载量字段
-            l.overview = desc;
+            // overview 写入当前语言的版本。切语言后会重写：
+            // MainActivity 的 langChanged 分支会遍历 store.allCodes() 重新拉详情，
+            // 专题条目也在其中（它们已作为普通条目写进 lut 表）。
+            l.overview = desc(c);
             l.thumbPath = "assets/" + cardAsset();
             l.thumbBefore = "assets/" + beforeAsset();
             l.thumbAfter = "assets/" + afterAsset();
@@ -131,6 +190,21 @@ public final class Anniv25 {
                 "爱克发一次性胶片模拟。整体色调偏冷，带轻微青蓝倾向，高光与阴影处尤其明显，"
                         + "画面干净冷静。蓝绿还原更突出，红橙相对柔和；自然光下肤色偏冷白，开闪光灯时略偏暖，"
                         + "带胶片特有的柔焦质感。对比度中等偏高，适合街头与城市题材，颗粒建议机内打开。",
+                "An AgfaPhoto disposable-film emulation. The grade is cool overall with a slight "
+                        + "cyan-blue cast, most visible in highlights and shadows, giving a clean, "
+                        + "composed image. Blues and greens are pushed while reds and oranges stay soft; "
+                        + "skin goes cool-white in daylight and warms up under flash, with the soft-focus "
+                        + "texture typical of film. Medium-high contrast, well suited to street and city "
+                        + "scenes — turn in-camera grain on.",
+                "AgfaPhotoの使い捨てフィルムを再現。全体にクールな色調で、わずかにシアン・ブルーへ寄り、"
+                        + "ハイライトとシャドウで特に目立ちます。画面はクリーンで落ち着いた印象。"
+                        + "ブルーとグリーンはしっかり出し、レッドとオレンジは控えめ。自然光では肌がクールな"
+                        + "白寄りになり、フラッシュ時はやや暖かく、フィルム特有のソフトフォーカス感が出ます。"
+                        + "コントラストは中〜高め。ストリートや都市の題材に向き、粒子はカメラ内でオンにするのがおすすめ。",
+                "愛克發一次性底片模擬。整體色調偏冷，帶輕微青藍傾向，高光與陰影處尤其明顯，"
+                        + "畫面乾淨冷靜。藍綠還原更突出，紅橙相對柔和；自然光下膚色偏冷白，開閃光燈時略偏暖，"
+                        + "帶底片特有的柔焦質感。對比度中等偏高，適合街頭與城市題材，顆粒建議機內開啟。",
+                "", "", "",
                 "微信图片_20260325164720.png",
                 1));
 
@@ -142,6 +216,19 @@ public final class Anniv25 {
                 "以 LUMIX CCD 相机的成像风格为灵感，提炼其色彩特征并赋予画面千禧年复古质感。"
                         + "压缩高光与阴影，对比度中等偏低，模拟早期数码的高光溢出感，光线充足时表现最好。"
                         + "官方包内含 warm / cold 两版，按喜好与场景选择（两个都会保存下来）。",
+                "Inspired by the rendering of LUMIX CCD cameras, distilling their colour signature "
+                        + "into a turn-of-the-millennium look. Highlights and shadows are compressed and "
+                        + "contrast sits at medium-low, recreating the highlight bloom of early digital. "
+                        + "At its best in generous light. The official package ships warm and cold "
+                        + "versions — pick per scene or taste (both are saved).",
+                "LUMIX CCDカメラの写りをヒントに、その色の特徴を抽出してミレニアム期のレトロな質感に仕上げました。"
+                        + "ハイライトとシャドウを圧縮し、コントラストは中〜やや低め。初期デジタルの"
+                        + "ハイライトの白飛び感を再現しており、光量が十分な場面で最も力を発揮します。"
+                        + "公式パッケージにはwarm / coldの2バージョンが入っています（両方とも保存されます）。",
+                "以 LUMIX CCD 相機的成像風格為靈感，提煉其色彩特徵並賦予畫面千禧年復古質感。"
+                        + "壓縮高光與陰影，對比度中等偏低，模擬早期數位的高光溢出感，光線充足時表現最好。"
+                        + "官方封裝內含 warm / cold 兩版，依喜好與場景選擇（兩個都會儲存下來）。",
+                "Millennium Echo", "ミレニアム・エコー", "千禧迴聲",
                 "微信图片_20260325164723.png",
                 2));
 
@@ -153,6 +240,19 @@ public final class Anniv25 {
                 "参考早期 CCD 数码相机的成像风格，整体偏青，高光里加了一点暖色，"
                         + "清透又有阳光温度。高光略溢出、暗部适度压缩，典型 CCD 层次。"
                         + "适合阳光环境与黄昏人像，搭配机内彩色颗粒直出更佳。",
+                "A take on early CCD digital rendering: cool-cyan overall, with a touch of warmth "
+                        + "worked into the highlights for a clear, sunlit feel. Highlights bloom slightly "
+                        + "and shadows are moderately compressed — the classic CCD tonal shape. Suits "
+                        + "bright daylight and golden-hour portraits; even better straight out of camera "
+                        + "with in-camera colour grain.",
+                "初期のCCDデジタルカメラの写りを参考にしました。全体にシアン寄りで、ハイライトには"
+                        + "わずかに暖色を加え、透明感と陽だまりの温度感を両立。ハイライトは軽く白飛びし、"
+                        + "暗部はほどよく圧縮された、いかにもCCDらしい階調です。日差しの強い場面や"
+                        + "夕暮れのポートレートに向き、カメラ内のカラー粒子と組み合わせた撮って出しが特におすすめ。",
+                "參考早期 CCD 數位相機的成像風格，整體偏青，高光裡加了一點暖色，"
+                        + "清透又有陽光溫度。高光略溢出、暗部適度壓縮，典型 CCD 層次。"
+                        + "適合陽光環境與黃昏人像，搭配機內彩色顆粒直出更佳。",
+                "", "", "",
                 "组 1.png",
                 1));
     }

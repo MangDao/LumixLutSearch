@@ -58,6 +58,12 @@
     <string name="update_check_now">检查更新</string>
     <string name="update_check_sub_fmt">当前 %1$s</string>
     <string name="update_new_badge">有新版本</string>
+
+    <!-- ===== 语言 ===== -->
+    <string name="settings_lang_section">语言</string>
+    <string name="settings_lang_follow">跟随系统</string>
+    <string name="lang_pick_hint">切换后界面立即重建。LUT 的名称与简介来自松下官方接口，只提供简体中文 / 英文 / 日文三种，因此选繁體中文时这部分显示为简体。</string>
+    <string name="settings_lang_desc">切换后界面会立即重建。LUT 的名称与简介来自 LUMIX Lab 官方接口，始终为原始语言，不随此处设置改变。</string>
     <!-- 后台下载：完成/失败都只弹一条底部提示，不挡界面 -->
     <string name="dl_done_toast_fmt">%1$s 已下载</string>
     <string name="dl_failed_toast_fmt">%1$s 下载失败：%2$s</string>
@@ -119,6 +125,9 @@
     <string name="tab_rank">排行</string>
     <string name="tab_filter">筛选</string>
     <string name="tab_mine">我的</string>
+    <string name="tab_edit">编辑</string>
+    <!-- 「N 枚」「N items」：计数单位，中英日写法差异大所以单独抽出来 -->
+    <string name="count_unit_fmt">%1$s 枚</string>
 
     <!-- ============================================================ 发现页 -->
     <string name="discover_seg_all_fmt">全部 %1$d</string>

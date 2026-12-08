@@ -36,6 +36,17 @@ import java.util.List;
  * 落盘时用清单里的 ASCII 文件名。
  */
 public class SongyingActivity extends Activity {
+    /**
+     * 应用内语言切换的入口。
+     *
+     * 必须在 super 之前把 base 包一层，`getString()` / 布局才会走选定语言。
+     * 见 {@link Lang#wrap} 的注释（为什么不用 API 33 的 per-app locale）。
+     */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(Lang.wrap(base));
+    }
+
 
     private static final String[] CATS = {"25周年专属", "人像", "户外", "室内"};
 

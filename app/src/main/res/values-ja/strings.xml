@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  界面文案唯一真源。
+
+  约定（2026-10-18 引入，做 strings.xml 迁移时定下，别随意破坏）：
+    1. 命名  <屏>_<用途>：settings_cache_desc / rank_empty / dl_btn_clear
+    2. 带参数的加 _fmt 后缀，用位置占位符 %1$s / %2$d（**别用裸 %s**，将来换语序不用改代码）
+    3. 换行写 \n；中文引号「」直接用；& < ' 需转义；带参字符串里的 % 要写 %%
+       **以空格开头/结尾的文案必须整段用双引号包住**（`" · 按下载量"`），
+       否则 AAPT 会把首尾 ASCII 空格吃掉 —— 实测踩过：`·` 前少一个空格，榜单摘要整行左移。
+       全角空格 U+3000（　）不会被吃，可以放心用
+    4. **不搬的**：格式化/单位片段（Ui.compact 的 "%.1f万"、以及代码里拼的 " 枚"/"枚 · "）、
+       日志 tag、异常消息（IOException 文案留在 throw 处，翻堆栈时最省事）
+    5. 数组类文案用 <string-array>，数组里的"键"（如自动更新的 open/1d/3d）仍留在代码，
+       文案与键分开，别混成一张表
+-->
+<resources>    <!-- Generated from values/strings.xml. See .i18n/ for the source tables. -->
+    <string name="app_name">LUTファインダー</string>
+    <string name="dl_title">マイダウンロード</string>
+    <string name="fav_title">マイお気に入り</string>
+    <string name="fav_refresh">更新</string>
+    <string name="fav_clear">クリア…</string>
+    <string name="fav_count_fmt">%1$d件</string>
+    <string name="fav_count_dl_fmt">（うち%1$d件ダウンロード済み）</string>
+    <string name="fav_downloads_fmt">ダウンロード %1$s</string>
+    <string name="fav_saved_fmt">%1$s に保存</string>
+    <string name="fav_badge_downloaded">  ·  ✓ ダウンロード済み</string>
+    <string name="fav_action_detail">詳細</string>
+    <string name="fav_action_goto_download">ダウンロード</string>
+    <string name="fav_removed_fmt">お気に入りから削除：%1$s</string>
+    <string name="fav_already_empty">お気に入りはまだありません</string>
+    <string name="fav_clear_title">お気に入りをクリア</string>
+    <string name="fav_clear_message_fmt">%1$d件のお気に入り。\n\nお気に入りの記録だけを消します。ダウンロード済みの.cubeファイルには影響しません。</string>
+    <string name="fav_clear_ok">クリア</string>
+    <string name="fav_cleared">お気に入りをクリアしました</string>
+    <string name="fav_foot">行をタップすると詳細、星をタップするとお気に入り解除。\nお気に入りは「残しておきたい」を記録するだけ。ダウンロード済みのものは「マイダウンロード」で管理できます。</string>
+    <string name="fav_detail_toggle_on">★ 保存済み</string>
+    <string name="fav_detail_toggle_off">☆ 保存</string>
+    <string name="fav_added_toast">保存しました</string>
+    <string name="fav_removed_toast">削除しました</string>
+    <string name="update_checking">アップデートを確認中…</string>
+    <string name="update_title">新しいバージョンがあります</string>
+    <string name="update_ver_fmt">新 %1$s　·　現在 %2$s</string>
+    <string name="update_size_fmt">パッケージ %1$s MB</string>
+    <string name="update_later">あとで</string>
+    <string name="update_download_now">ダウンロードしてインストール</string>
+    <string name="update_open_page">ダウンロードページを開く</string>
+    <string name="update_downloading">アップデートをダウンロード中</string>
+    <string name="update_dl_done">ダウンロード完了。インストーラーを開きます</string>
+    <string name="update_dl_failed">ダウンロードに失敗しました。ブラウザを開きます</string>
+    <string name="update_install_failed">インストーラーを起動できません：%1$s</string>
+    <string name="update_no_browser">ブラウザがありません</string>
+    <string name="update_up_to_date">最新バージョンです</string>
+    <string name="update_failed">アップデート確認に失敗しました。ネットワークをご確認ください</string>
+    <string name="update_available_fmt">バージョン %1$s があります</string>
+    <string name="update_check_now">アップデートを確認</string>
+    <string name="update_check_sub_fmt">現在 %1$s</string>
+    <string name="update_new_badge">更新あり</string>
+    <string name="settings_lang_section">言語</string>
+    <string name="settings_lang_follow">システム</string>
+    <string name="lang_pick_hint">切り替えると画面はすぐに再構築されます。LUTの名前と説明はパナソニック公式APIのデータで、簡体字中国語・英語・日本語の3種類のみのため、繁體中文を選ぶと簡体字で表示されます。</string><string name="settings_lang_desc">切り替えると画面がすぐに再構築されます。LUTの名前と説明はLUMIX Lab公式APIのデータのため、元の言語のまま変わりません。</string>
+    <string name="dl_done_toast_fmt">%1$s をダウンロードしました</string>
+    <string name="dl_failed_toast_fmt">%1$s のダウンロードに失敗：%2$s</string>
+    <string name="dl_retry_fmt">%1$s · レート制限中、%3$d秒後に再試行（%2$d回目）</string>
+    <string name="mine_favs">マイお気に入り</string>
+    <string name="mine_favs_sub_fmt">%1$d件保存</string>
+    <string name="mine_favs_sub_empty">まだありません — LUT詳細で「保存」をタップ</string>
+    <string name="anniv_section">パナソニック25周年＆公式LUT</string>
+    <string name="anniv_more">もっと見る ›</string>
+    <string name="anniv_badge">パナソニック25周年LUT</string>
+    <string name="anniv_badge_short">25th</string>
+    <string name="anniv_source">素材と解説はルミックスクラブ（panasonicshuma.cn）提供、非公式ミラー</string>
+    <string name="anniv_hint">← ハンドルをドラッグして「元画像 / LUT適用後」を比較 → 素材提供：ルミックスクラブ</string>
+    <string name="anniv_base_fmt">%1$s ベース</string>
+    <string name="anniv_dl_btn">.cubeをダウンロード</string>
+    <string name="anniv_dl_busy">ダウンロード中…</string>
+    <string name="anniv_dl_done_title">ダウンロード完了</string>
+    <string name="anniv_dl_done_fmt">%1$d件の.cubeを保存しました：\n%2$s\n\n保存先：%3$s</string>
+    <string name="anniv_dl_fail">ダウンロードに失敗しました</string>
+    <string name="songying_title">パナソニック25周年＆公式LUT</string>
+    <string name="songying_sub">素材と解説はルミックスクラブ（panasonicshuma.cn）提供 · 本ツールは非公式</string>
+    <string name="songying_vlt">VLT</string>
+    <string name="songying_empty">このカテゴリにはまだ項目がありません</string>
+    <string name="songying_shared_compare">公式2バージョンは同じ比較画像を共用しています</string>
+    <string name="songying_dl_fmt">%1$s をダウンロード</string>
+    <string name="songying_dl_done_fmt">%1$d件のファイルを保存しました：\n%2$s\n\n保存先：%3$s</string>
+    <string name="set_title">設定</string>
+    <string name="search_title">検索</string>
+    <string name="cd_search">検索</string>
+    <string name="cd_close">閉じる</string>
+    <string name="cd_clear">クリア</string>
+    <string name="cd_back">戻る</string>
+    <string name="cd_filter">絞り込み</string>
+    <string name="cd_download">ダウンロード</string>
+    <string name="common_expand">展開</string>
+    <string name="common_collapse">折りたたむ</string>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">キャンセル</string>
+    <string name="common_close">閉じる</string>
+    <string name="common_delete">削除</string>
+    <string name="common_clear">クリア</string>
+    <string name="common_expand_all">すべて展開</string>
+    <string name="common_all">すべて</string>
+    <string name="tab_discover">見つける</string>
+    <string name="tab_rank">ランキング</string>
+    <string name="tab_filter">絞り込み</string>
+    <string name="tab_mine">マイページ</string><string name="tab_edit">編集</string><string name="count_unit_fmt">%1$s件</string>
+    <string name="discover_seg_all_fmt">すべて %1$d</string>
+    <string name="discover_seg_movie_fmt">動画 %1$d</string>
+    <string name="discover_seg_still_fmt">写真 %1$d</string>
+    <string name="discover_empty_lib">ローカルライブラリが空です — 「マイページ」で「今すぐ更新」をタップしてください。</string>
+    <string name="discover_empty_genre">このジャンルにはまだデータがありません。</string>
+    <string name="discover_hot">人気</string>
+    <string name="discover_styles">フォトスタイルで探す</string>
+    <string name="discover_styles_empty">フォトスタイルのデータがありません — 下の「スタイルを取得」をタップしてください。</string>
+    <string name="discover_styles_hint_fmt">全%1$dスタイル、「展開」で全表示</string>
+    <string name="discover_lib_section">ローカルライブラリ</string>
+    <string name="discover_preload">すべてプリロード</string>
+    <string name="discover_enrich">スタイルを取得</string>
+    <string name="discover_style_dist">スタイル分布</string>
+    <string name="discover_foot_fmt">LUTファインダー %1$s　データ提供：LUMIX Lab公式API。本ツールは非公式で、パナソニックとは無関係です。\nサーバーカタログは199件、ローカルライブラリが全件です。</string>
+    <string name="mine_title">マイページ</string>
+    <string name="mine_section_content">コンテンツ</string>
+    <string name="mine_downloads">マイダウンロード</string>
+    <string name="mine_downloads_sub_fmt">本アプリでダウンロードした%1$d件の.cube</string>
+    <string name="mine_settings">設定</string>
+    <string name="mine_settings_sub">自動更新の間隔 · オフラインサンプルキャッシュ</string>
+    <string name="mine_lib_section">ローカルライブラリ</string>
+    <string name="mine_lib_state_fmt">%1$d件収録、%2$d件スタイル取得済み</string>
+    <string name="mine_sync_fmt">前回の同期：%1$s</string>
+    <string name="mine_about">このアプリについて</string>
+    <string name="mine_about_body">LUMIX LabコミュニティLUTの検索 / 絞り込み / ダウンロードツール。\n非公式で、パナソニックとは一切関係ありません。\n\nデータはLUMIX Lab公式APIから取得しています。絞り込みの軸はすべてサーバーの実フィールドで、テキスト推定は行いません。サーバーは検索も並べ替えも提供しないため、すべてローカルSQLで処理します。\n\n本ツールはLUTファイルを同梱・配布しません — ダウンロードは常に公式APIへ直接接続します。</string>
+    <string name="firstrun_title">はじめての方へ</string>
+    <string name="firstrun_message">コミュニティLUTカタログの取得方法を選んでください：\n\n【完全プリロード】推奨\n  カタログ取得後、フォトスタイルと公式サンプルを1件ずつ取得します。\n  約3分。取得後にスタイルでの絞り込みとスワイプ比較が使えます。\n\n【クイックスタート】\n  名前 / クリエイター / ジャンル / 国 / ダウンロード数だけを約30秒で取得。\n  スタイルとサンプルは後から「見つける」で取得できます。</string>
+    <string name="firstrun_full">完全プリロード</string>
+    <string name="firstrun_quick">クイックスタート</string>
+    <string name="rank_title">ランキング</string>
+    <string name="rank_board_lut">LUT</string>
+    <string name="rank_board_creator">クリエイター</string>
+    <string name="rank_sort_lut">ダウンロード数順</string>
+    <string name="rank_sort_creator">総ダウンロード数順</string>
+    <string name="rank_only_fmt">%1$sのみ  ✕</string>
+    <string name="rank_hit_none">該当なし</string>
+    <string name="rank_hit_fmt">%1$d件該当</string>
+    <string name="rank_creators_fmt">全%1$d名のクリエイター</string>
+    <string name="rank_note_lut"> · ダウンロード数順</string>
+    <string name="rank_note_creator"> · 総ダウンロード数順（各LUTの合計）</string>
+    <string name="rank_style_fmt"> · スタイル %1$s</string>
+    <string name="rank_country_fmt"> · 国 %1$s</string>
+    <string name="rank_empty_creator">条件に合うクリエイターがいません</string>
+    <string name="rank_empty_lut">条件に合うLUTがありません</string>
+    <string name="rank_empty_lut_by_creator">このクリエイターに条件に合うLUTはありません</string>
+    <string name="filter_tab_cond">絞り込み条件</string>
+    <string name="filter_tab_empty_hint">フォトスタイルとジャンルは排他です（VLOGは動画のみ、他のスタイルは写真のみ）。\nそのため「写真 + VLOG」のような組み合わせは本来空になります。\n条件を1つ減らしてください…</string>
+    <string name="filter_tab_clear">条件をクリアして全表示</string>
+    <string name="filter_sum_hit_fmt">%1$d件該当</string>
+    <string name="filter_sum_genre_fmt">ジャンル %1$d</string>
+    <string name="filter_sum_style_fmt">スタイル %1$d</string>
+    <string name="filter_sum_country_fmt">国 %1$d</string>
+    <string name="filter_sum_creator">クリエイター</string>
+    <string name="filter_sum_parts_fmt">　（%1$s）</string>
+    <string name="filter_sum_keyword_fmt">　キーワード「%1$s」</string>
+    <string name="filter_sum_shared_hint">条件は「ランキング」と共通です。切り替えても同じ</string>
+    <string name="sync_auto_done_fmt">カタログを自動更新しました（%1$d件）</string>
+    <string name="sync_done_fmt">%1$d件を同期しました</string>
+    <string name="sync_failed_fmt">更新に失敗：%1$s</string>
+    <string name="sync_throttled_fmt">レート制限中、%1$d回目の再試行まで%2$d秒…</string>
+    <string name="sync_progress_fmt">進捗 %1$d / %2$d</string>
+    <string name="sync_catalog_busy">カタログを更新中…</string>
+    <string name="sync_fetching">取得中</string>
+    <string name="preload_title">すべてプリロード</string>
+    <string name="preload_message_fmt">カタログを取得し、フォトスタイルと公式サンプルを1件ずつ取得します。\n%1$d / %2$d 完了。\n完了済みの項目はスキップします。</string>
+    <string name="preload_start">開始</string>
+    <string name="preload_running">プリロード中…</string>
+    <string name="sync_catalog_running">カタログを同期中…</string>
+    <string name="busy_preparing">準備中</string>
+    <string name="preload_fetch_catalog">カタログを取得中…</string>
+    <string name="preload_enrich_step_fmt">%1$d/%2$d件目を取得</string>
+    <string name="done_title">完了</string>
+    <string name="done_message_fmt">カタログ %1$d件\n%2$d件取得\nローカル合計 %3$d件</string>
+    <string name="error_title">エラーが発生しました</string>
+    <string name="enrich_all_done">スタイルとサンプルはすべて取得済みです</string>
+    <string name="enrich_title">スタイル / サンプルを取得</string>
+    <string name="enrich_message_fmt">残り%1$d件、約%2$d分（サーバーのレート制限のためこれ以上速くできません）。\n取得後に公式の元画像と比較できます。\nダウンロード数上位60件から取得することもできます。</string>
+    <string name="enrich_first_60">60件取得</string>
+    <string name="enrich_all">すべて</string>
+    <string name="enrich_running">取得中…</string>
+    <string name="enrich_step_fmt">%1$d/%2$d件目</string>
+    <string name="enrich_done_fmt">%1$d件取得しました</string>
+    <string name="styles_empty">スタイルデータがありません。先に「スタイルを取得」を実行してください</string>
+    <string name="styles_dist_title">スタイル分布</string>
+    <string name="styles_dist_head_fmt">ローカルで%1$d件取得済み\n\n</string>
+    <string name="styles_dist_row_fmt">%-12s %3d件   %s回\n</string>
+    <string name="styles_dist_note">\nスタイルコードは公式ソース由来で、すべて実フィールドです。</string>
+    <string name="detail_no_before_hint">このLUTの公式元画像は提供されていません。適用後のみ表示します</string>
+    <string name="detail_no_sample">このLUTには公式サンプルがありません</string>
+    <string name="detail_no_sample_hint">サンプルは詳細の取得が必要です。「見つける」に戻り「スタイルを取得」をタップしてください</string>
+    <string name="detail_download_btn">.cubeをダウンロード</string>
+    <string name="detail_label_creator">クリエイター：</string>
+    <string name="detail_label_genre">ジャンル：</string>
+    <string name="detail_label_style">スタイル：</string>
+    <string name="detail_label_country">国：</string>
+    <string name="detail_label_downloads">ダウンロード数：</string>
+    <string name="detail_style_missing">未取得</string>
+    <string name="detail_overview_prefix">\n説明：</string>
+    <string name="detail_foot">\n\n「ダウンロード」は公式APIから33-gridの.cubeを取得します（17-gridはLUMIX Labに拒否されます）。\nサンプルは公式提供</string>
+    <string name="detail_samples_loading_fmt">サンプルを読み込み中… %1$d/2 準備完了</string>
+    <string name="detail_samples_ready">← ハンドルをドラッグして「元画像 / LUT適用後」を比較 →　サンプル提供：公式</string>
+    <string name="detail_samples_after_only">（このLUTの公式元画像は提供されていません。適用後のみ表示）</string>
+    <string name="detail_samples_failed">サンプルの読み込みに失敗 · タップで再試行</string>
+    <string name="dl_busy">ダウンロード中…</string>
+    <string name="dl_failed">ダウンロードに失敗しました</string>
+    <string name="dl_done_title">ダウンロード完了</string>
+    <string name="dl_done_message_fmt">展開済み：%1$s\n保存先：%2$s\n公式パッケージ %3$s バイト\n\nコミュニティコード：%4$s\n（インポートしたLUTにはこのコードがないため、LUMIX Labに「Check Details」は表示されません）\n\nLUMIX Labでの手順：\n  LUTライブラリ → デバイス → LUTをインポート → 「ダウンロード」から %5$s を選択</string>
+    <string name="dl_open_lumix">LUMIX Labを開く</string>
+    <string name="dl_open_other">他のアプリで開く</string>
+    <string name="dl_lumix_missing">LUMIX Labを起動できません</string>
+    <string name="dl_no_app">.cubeを開けるアプリがありません — 上記のパスでLUMIX Labにインポートしてください</string>
+    <string name="dl_not_in_lib">このLUTはローカルライブラリにありません</string>
+    <string name="dlpage_refresh">更新</string>
+    <string name="dlpage_open_dir">フォルダを開く</string>
+    <string name="dlpage_clear">クリア…</string>
+    <string name="dlpage_foot_fmt">行をタップすると詳細。インポート / 共有 / 削除は各行の下にあります。\nファイルは公開の「ダウンロード/%1$s/」に保存され、どのファイルマネージャーからも見えます。</string>
+    <string name="dlpage_count_fmt">全%1$d件</string>
+    <string name="dlpage_missing_fmt">（うち%1$d件はファイルがありません）</string>
+    <string name="dlpage_row_missing">  ·  ⚠ ファイルなし</string>
+    <string name="dlpage_actions_path_fmt">場所：%1$s</string>
+    <string name="dlpage_actions_lut_fmt"> \n対応LUT：%1$s</string>
+    <string name="dlpage_path_unknown">（未記録）</string>
+    <string name="dlpage_open">開く</string>
+    <string name="dlpage_open_other">他のアプリで開く</string>
+    <string name="dlpage_import_lumix">LUMIX Labにインポート</string>
+    <string name="dlpage_import_hint_fmt">LUMIX Labを開きました。\n続けて：LUTライブラリ → デバイス → LUTをインポート → 「ダウンロード/%1$s/」のファイルを選択。</string>
+    <string name="dlpage_import_no_lumix_fmt">LUMIX Labがインストールされていないか、「設定」で無効になっています。\n手動インポート：LUMIX Labを開く → LUTライブラリ → デバイス → LUTをインポート → 「ダウンロード/%1$s/」のファイルを選択。</string>
+    <string name="dlpage_share">共有</string>
+    <string name="dlpage_delete_ellipsis">削除…</string>
+    <string name="dlpage_no_path">この記録には有効なパスがありません</string>
+    <string name="dlpage_no_opener_fmt">.cubeを開けるアプリがありません — ファイルマネージャーで「ダウンロード/%1$s/」を開いてください</string>
+    <string name="dlpage_share_chooser_fmt">%1$s を共有</string>
+    <string name="dlpage_share_failed_fmt">共有に失敗：%1$s</string>
+    <string name="dlpage_delete_title">削除</string>
+    <string name="dlpage_delete_message_fmt">%1$s\n\n「ファイルを削除」は公開ダウンロードフォルダのこの.cubeも削除します。元に戻せません（再ダウンロードが必要）。\nリストから行だけ消すには、</string>
+    <string name="dlpage_delete_both">ファイル＋記録を削除</string>
+    <string name="dlpage_delete_record_only">記録のみ削除</string>
+    <string name="dlpage_deleted_both">ファイルと記録を削除しました</string>
+    <string name="dlpage_deleted_record_only">記録を削除しました。ファイルは残ります</string>
+    <string name="dlpage_delete_file_failed">ファイルを削除できませんでした（本アプリのものではない可能性）。記録は削除済み</string>
+    <string name="dlpage_clear_title">クリア</string>
+    <string name="dlpage_clear_message_fmt">全%1$d件の記録。\n\n「記録のみ」：リストを空にし、.cubeファイルはすべて残します。\n「ファイルも削除」：公開ダウンロードフォルダのこれらの.cubeも削除します。</string>
+    <string name="dlpage_clear_both">ファイルも削除</string>
+    <string name="dlpage_clear_records">記録のみ</string>
+    <string name="dlpage_cleared_with_files_fmt">記録をクリアし、%1$d件のファイルを削除しました</string>
+    <string name="dlpage_cleared_keep_files">記録をクリアしました。ファイルは残ります</string>
+    <string name="dlpage_already_empty">記録は空です</string>
+    <string name="dlpage_no_file_manager_fmt">このフォルダを直接開けるファイルマネージャーがありません。\nパス：ダウンロード/%1$s/</string>
+    <string name="dlpage_pinned_fmt">、%1$d件お気に入り</string>
+    <string name="dlpage_no_style">スタイル情報なし</string>
+    <string name="dlpage_pinned_on">お気に入り、先頭に表示</string>
+    <string name="dlpage_pinned_off">お気に入り解除</string>
+    <string name="dlpage_clear_message_pinned_fmt">全%1$d件、うち%2$d件お気に入り。\n\n「お気に入り以外をクリア」：%2$d件のお気に入りとその.cubeは残し、残り%3$d件を削除（ファイルも削除）。\n「全記録をクリア」：リストを空にし、.cubeファイルはすべて残します。</string>
+    <string name="dlpage_clear_keep_pinned">お気に入り以外をクリア</string>
+    <string name="dlpage_clear_all_records">全記録をクリア</string>
+    <string name="dlpage_detail_unavailable">この記録には関連LUTコードがなく、詳細を表示できません</string>
+    <string name="dlpage_detail_hint_pair">← ハンドルをドラッグして「元画像 / LUT適用後」を比較 →　サンプル提供：公式</string>
+    <string name="dlpage_detail_hint_after">適用後の公式サンプル（比較できる元画像はありません）</string>
+    <string name="detail_badge_before">元画像</string>
+    <string name="detail_badge_after">適用後</string>
+    <string name="detail_before_pending">元画像を読み込み中…</string>
+    <string name="common_never_synced">未同期</string>
+    <string name="search_hint">タイトル / クリエイター / 説明を検索</string>
+    <string name="search_action">検索</string>
+    <string name="search_no_suggest_fmt">「%1$s」に一致するLUTはありません。</string>
+    <string name="search_still_search_fmt">それでも「%1$s」を検索</string>
+    <string name="search_suggest">候補</string>
+    <string name="search_all_results_fmt">「%1$s」の全結果を見る</string>
+    <string name="search_history">検索履歴</string>
+    <string name="search_history_clear">クリア</string>
+    <string name="search_history_tip">長押しで1件削除</string>
+    <string name="search_hot">人気の検索</string>
+    <string name="search_hot_note">ローカル記録の実際のダウンロード数順に、上位12名を人気ワードにしています。</string>
+    <string name="search_empty_lib">ローカルライブラリが空です — 先にメイン画面で「すべてプリロード」を実行してください。</string>
+    <string name="search_running">検索中…</string>
+    <string name="search_not_found_fmt">「%1$s」は見つかりませんでした。</string>
+    <string name="search_try_shorter">短いキーワードを試すか（頭文字でも可）、\n「絞り込み」でスタイル / 国から全199件を閲覧してください。</string>
+    <string name="search_total_fmt">全%1$d件該当</string>
+    <string name="search_group_title_creator">タイトル / クリエイター一致</string>
+    <string name="search_group_desc">説明に含む</string>
+    <string name="filter_title">絞り込み</string>
+    <string name="filter_reset">リセット</string>
+    <string name="filter_confirm">適用</string>
+    <string name="filter_group_genre">ジャンル</string>
+    <string name="filter_group_style">フォトスタイル</string>
+    <string name="filter_group_country">国</string>
+    <string name="filter_group_sort">並べ替え</string>
+    <string name="filter_genre_movie">動画</string>
+    <string name="filter_genre_still">写真</string>
+    <string name="filter_sort_downloads">ダウンロード数</string>
+    <string name="filter_sort_title">名前</string>
+    <string name="filter_need_enrich_fmt">%1$sのデータがローカルにありません — メイン画面に戻り「スタイルを取得」をタップしてください。</string>
+    <string name="filter_ok_all_fmt">すべて %1$d件</string>
+    <string name="filter_ok_applied_fmt">適用（%1$d件）</string>
+    <string name="settings_sync_section">ローカルLUTライブラリの自動更新</string>
+    <string name="settings_entry_sync">自動更新</string>
+    <string name="settings_row_sync_fmt">%1$s · 前回の同期 %2$s</string>
+    <string name="settings_row_cache_fmt">%1$d枚キャッシュ · %2$d MB</string>
+    <string name="settings_row_cache_off">オフ（書き込みなし）</string>
+    <string name="settings_row_haptic_on_fmt">オン · 強さ「%1$s」</string>
+    <string name="settings_row_haptic_off">オフ</string>
+    <string name="settings_row_look_follow_fmt">システムに従う · 現在は%1$s</string>
+    <string name="settings_footer_fmt">%1$s %2$s · データ提供：LUMIX Lab公式API</string>
+    <string name="settings_sync_desc">指定時刻になると起動時にバックグラウンドでカタログを1回取得します（新着LUTと最新のダウンロード数）。画面はブロックしません。\n注意：リストのみで、すべてのスタイル/サンプルを取り直すことはありません。</string>
+    <string name="settings_sync_state_fmt">前回の同期：%1$s　·　ローカル %2$d件</string>
+    <string name="settings_sync_now">今すぐ更新</string>
+    <string name="settings_cache_section">オフラインサンプルキャッシュ</string>
+    <string name="settings_cache_desc_fmt">公式APIはLUTごとに2枚のサンプル（元画像＋適用後）を提供し、スワイプ比較はこの2枚を使います。\n既定ではキャッシュしません（表示にネットワークが必要）。オンにするとサンプルをローカルに保存し、オフラインでも比較できます。\nコスト：約%1$d MB（アプリのキャッシュ領域。システムが解放する場合があります）。</string>
+    <string name="settings_cache_switch">公式サンプルをローカルにキャッシュ</string>
+    <string name="settings_cache_state_fmt">%1$d枚キャッシュ、%2$d MB%3$s</string>
+    <string name="settings_cache_off_suffix">　（オフ、書き込みなし）</string>
+    <string name="settings_cache_all">すべてのサンプルをキャッシュ</string>
+    <string name="settings_cache_clear">キャッシュを削除</string>
+    <string name="settings_cache_cleared">削除しました</string>
+    <string name="settings_haptic_section">触覚フィードバック</string>
+    <string name="settings_haptic_desc">タブ切り替え、セグメントコントロール、展開/折りたたみ、長押し削除、比較ハンドルのドラッグ時に軽く振動します。\n強さは本アプリのみに影響します。スイッチをオフにするとまったく振動しません。</string>
+    <string name="settings_haptic_switch">触覚フィードバックを有効にする</string>
+    <string name="settings_haptic_state_on_fmt">現在：オン · 強さ「%1$s」</string>
+    <string name="settings_haptic_state_off">現在：オフ（タップしても振動しません）</string>
+    <string name="settings_look_section">外観</string>
+    <string name="settings_look_desc">既定ではシステムに従います。「ライト / ダーク」を選ぶとシステム設定を上書きしますが、本アプリのみに影響し、スケジュールや日没ルールには従いません。</string>
+    <string name="settings_look_unsupported_fmt">このAndroidバージョン（%1$s）はアプリ単位のライト/ダーク指定に対応していないため、外観はシステム設定に従います。</string>
+    <string name="settings_look_state_follow_fmt">現在：システムに従う · 現在は%1$s</string>
+    <string name="settings_look_state_fixed_fmt">現在：%1$s（本アプリのみ）</string>
+    <string name="settings_foot">サーバーカタログは実測199件で、ローカルライブラリが全件です。\n検索と絞り込みは常にローカルSQLで処理します（サーバーに全文検索・並べ替えはありません）。</string>
+    <string name="settings_syncing">カタログを更新中…</string>
+    <string name="settings_sync_throttled_fmt">レート制限中、%1$d回目の再試行まで%2$d秒…</string>
+    <string name="settings_sync_done_fmt">%1$d件を同期しました（ローカル %2$d件）</string>
+    <string name="settings_sync_failed_fmt">更新に失敗：%1$s</string>
+    <string name="settings_cache_need_switch">先に上のスイッチをオンにしてください</string>
+    <string name="settings_cache_empty_lib">ローカルライブラリが空です。先に「すべてプリロード」を実行してください</string>
+    <string name="settings_cache_running">サンプルをキャッシュ中…</string>
+    <string name="settings_cache_done_all">すべてのサンプルをキャッシュしました。オフラインで比較できます</string>
+    <string name="settings_cache_done_partial_fmt">完了。うち%1$d枚は取得できませんでした（ネットワークまたはサーバーの問題）</string>
+    <string-array name="settings_freq_labels">
+        <item>オフ</item>
+        <item>1日ごと</item>
+        <item>3日ごと</item>
+        <item>7日ごと</item>
+        <item>14日ごと</item>
+        <item>30日ごと</item>
+    </string-array>
+    <string-array name="settings_haptic_levels">
+        <item>弱</item>
+        <item>中</item>
+        <item>強</item>
+    </string-array>
+    <string-array name="settings_look_labels">
+        <item>システム</item>
+        <item>ライト</item>
+        <item>ダーク</item>
+    </string-array>
+</resources>

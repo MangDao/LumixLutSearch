@@ -51,6 +51,17 @@ import java.util.concurrent.Executors;
  * 下载量是真实字段；创作者榜是由下载量求和得到的【派生】数据，界面里已标注。
  */
 public class MainActivity extends Activity {
+    /**
+     * 应用内语言切换的入口。
+     *
+     * 必须在 super 之前把 base 包一层，`getString()` / 布局才会走选定语言。
+     * 见 {@link Lang#wrap} 的注释（为什么不用 API 33 的 per-app locale）。
+     */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(Lang.wrap(base));
+    }
+
 
     private static final String PREF = "firstrun";
     private static final String KEY_PRELOADED = "preloaded";
@@ -81,6 +92,24 @@ public class MainActivity extends Activity {
     private final List<TextView> tabLabels = new ArrayList<>();
     /** 「我的」tab 上的更新红点（发现新版时显示）。 */
     private View updateDot;
+
+    /**
+     * 本页当前绑定的语言档位。
+     *
+     * 和 Prefs 里的实时值比对：不一致就说明用户在设置页改过语言，
+     * onResume 里要 recreate()。放在字段里而不是每次读系统 locale，
+     * 是因为「跟随系统」档位下系统 locale 可能和实际生效的不一致。
+     */
+    private int boundLang = Prefs.LANG_FOLLOW;
+
+    /**
+     * 本次重建是不是因为切换了语言。
+     *
+     * 静态字段 —— recreate() 会造一个新实例，只有 static 能跨实例传信息。
+     * 用「标志位 + 用完即清」的模式：onCreate 里读一次就复位，
+     * 这样切语言只影响紧随其后的那一次重建，不会漏到别的场景。
+     */
+    private static boolean rebuiltForLang = false;
     /** 每个 tab 的选中指示条（2dp 高），跟 tabLabels 一一对应。 */
     private final List<View> tabIndicators = new ArrayList<>();
     private int tab = TAB_DISCOVER;
@@ -112,16 +141,25 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Ui.init(this);
+        boundLang = Prefs.language(this);   // 记下本页绑定的语言，供 onResume 比对
         ImageLoader.get().warmUp();   // 提前把图片域名的 DNS/TLS 打通              // 配色来自 colors.xml，必须在建视图之前
         store = new Store(this);
         ImageLoader.init(this);
         setContentView(buildRoot());
 
         SharedPreferences sp = getSharedPreferences(PREF, MODE_PRIVATE);
-        if (!sp.getBoolean(KEY_PRELOADED, false) && store.count() == 0) {
+        // 判断「第一次用」不能看 store.count() —— 库里恒有 3 条 25 周年专题
+        // （Db.onCreate 里 seedAnniv 先写入），所以 count() 永远不为 0，
+        // 引导页从此再也不弹（2026-12-08 实机发现）。
+        // 改看「预载过没有」这一个标记就够了。
+        if (!sp.getBoolean(KEY_PRELOADED, false) && !Prefs.hasCatalog(this)) {
             showFirstRun();
         } else {
-            showTab(TAB_DISCOVER);
+            // 不清空 rebuiltForLang —— buildDiscover 里还要用它决定分帧还是同步。
+            // 改为在 showTab 之后清（见下方），保证整个首次建视图期间都读得到。
+            boolean skip = rebuiltForLang;
+            showTab(TAB_DISCOVER, skip);
+            rebuiltForLang = false;
             maybeAutoSync();
         }
 
@@ -263,7 +301,7 @@ public class MainActivity extends Activity {
         editCell.setGravity(Gravity.CENTER);
         editCell.setMinimumHeight(dp(52));
         editCell.setPadding(0, dp(8), 0, dp(6));
-        TextView editLabel = Ui.text(this, "编辑", 12f, Ui.TEXT_SUB, false);
+        TextView editLabel = Ui.text(this, getString(R.string.tab_edit), 12f, Ui.TEXT_SUB, false);
         editLabel.setGravity(Gravity.CENTER);
         editCell.addView(editLabel);
         View editInd = new View(this);
@@ -296,6 +334,15 @@ public class MainActivity extends Activity {
 
     /** 切 Tab。每个 Tab 的内容按需构建，切回来不重建（省得丢滚动位置）。 */
     private void showTab(int idx) {
+        showTab(idx, false);
+    }
+
+    /**
+     * @param skipAnim true = 不做淡入，直接显示。
+     *                 语言切换重建时传 true —— 用户本来就在这页，
+     *                 再淡入一次等于把「变了几个字」演成「页面重新加载」。
+     */
+    private void showTab(int idx, boolean skipAnim) {
         tab = idx;
         while (tabViews.size() <= idx) tabViews.add(null);
 
@@ -314,7 +361,8 @@ public class MainActivity extends Activity {
         host.addView(tabViews.get(idx), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // 切 Tab 不再硬切：内容淡入 + 8dp 上移
-        Ui.fadeInUp(tabViews.get(idx), 0);
+        if (skipAnim) Ui.showInstant(tabViews.get(idx));
+        else Ui.fadeInUp(tabViews.get(idx), 0);
 
         for (int i = 0; i < tabLabels.size(); i++) {
             boolean on = (i == idx);
@@ -387,11 +435,20 @@ public class MainActivity extends Activity {
         // 首屏只出上面这些 —— 搜索框和快捷 chips 已经能交互。
         // 下面这些内容（热门 8 张卡 + 13 个格调格 + 10 行创作者）放到第一帧之后再建：
         // 启动时少建 30 多个 View，白屏时间更短，数据一条不少。
-        final int token = ++discoverToken;
-        sv.post(() -> {
-            if (token != discoverToken || isFinishing()) return;
+        //
+        // 【语言切换重建例外】直接同步建完。
+        // 分帧的意义是"冷启动时让用户先看到能点的东西"；
+        // 但切语言时用户就在这一页，分帧的结果是"内容先空一下再跳出来"，
+        // 反而像卡了。实测重建总共只要 8ms，同步建完完全扛得住。
+        if (rebuiltForLang) {
             fillDiscoverRest(col);
-        });
+        } else {
+            final int token = ++discoverToken;
+            sv.post(() -> {
+                if (token != discoverToken || isFinishing()) return;
+                fillDiscoverRest(col);
+            });
+        }
 
         return sv;
     }
@@ -517,7 +574,7 @@ public class MainActivity extends Activity {
                 name.setSingleLine(true);
                 name.setEllipsize(TextUtils.TruncateAt.END);
                 cell.addView(name, Ui.lpMatch());
-                TextView cnt = Ui.text(this, e.getValue()[0] + " 枚", 11f, Ui.TEXT_SUB, false);
+                TextView cnt = Ui.text(this, getString(R.string.count_unit_fmt, String.valueOf(e.getValue()[0])), 11f, Ui.TEXT_SUB, false);
                 cnt.setGravity(Gravity.CENTER);
                 LinearLayout.LayoutParams cp = Ui.lpMatch();
                 cp.topMargin = dp(3);
@@ -684,8 +741,9 @@ public class MainActivity extends Activity {
         tp.topMargin = dp(7);
         card.addView(t, tp);
 
-        String meta = l.photoStyle.isEmpty() ? l.genreLabel()
-                : l.photoStyle + " · " + l.genreLabel();
+        String genreTxt = l.genreLabel(this);
+        String meta = l.photoStyle.isEmpty() ? genreTxt
+                : l.photoStyle + " · " + genreTxt;
         TextView m = Ui.text(this, meta, 10.5f, Ui.TEXT_SUB, false);
         m.setSingleLine(true);
         m.setEllipsize(TextUtils.TruncateAt.END);
@@ -1166,6 +1224,13 @@ public class MainActivity extends Activity {
                 v -> startActivityForResult(
                         new Intent(this, FavoritesActivity.class), REQ_FAVORITES));
         box.addView(Ui.divider(this));
+        // 语言快捷入口：不用进设置页、不用滚到底。
+        // 副标题直接显示当前语言，一眼能看到「现在是什么」，点一下弹选择。
+        addRow(box, getString(R.string.settings_lang_section),
+                Lang.displayName(this, Prefs.language(this)),
+                v -> showLangPicker());
+
+        box.addView(Ui.divider(this));
         addRow(box, getString(R.string.mine_settings),
                 getString(R.string.mine_settings_sub),
                 v -> startActivity(new Intent(this, SettingsActivity.class)));
@@ -1215,6 +1280,112 @@ public class MainActivity extends Activity {
         parent.addView(r, Ui.lpMatch());
     }
 
+    /**
+     * 「我的」页的语言快捷选择。
+     *
+     * 复用底部弹层的样式（和设置页的语言区一致），但用对话框更轻：
+     * 只是选一个值，不需要整页。选完 recreate() 让本页按新语言重建。
+     */
+    /**
+     * 语言选择弹层。
+     *
+     * 【为什么不用 AlertDialog.setSingleChoiceItems】
+     * 那是系统原生单选列表：灰底、Material 圆点、全大写按钮，
+     * 跟本应用这种自绘的浅色卡片风格完全不搭（2026-12-08 反馈）。
+     * 所以照详情弹层的做法自己搭：底部面板 + 圆角 + 每项一张小卡。
+     *
+     * 交互：点某项 → 立即生效并关闭。不做「确定 / 取消」两步，
+     * 因为选语言的结果马上能看到，没有需要二次确认的代价。
+     */
+    private void showLangPicker() {
+        final int[] levels = {Prefs.LANG_FOLLOW, Prefs.LANG_ZH, Prefs.LANG_ZH_TW,
+                Prefs.LANG_EN, Prefs.LANG_JA};
+        final int cur = Prefs.language(this);
+
+        final Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout sheet = Ui.col(this);
+        sheet.setBackground(Ui.roundTop(Ui.CARD, 22f, this));
+        sheet.setPadding(dp(18), dp(8), dp(18), dp(18));
+
+        // 顶部小横条（跟详情弹层同一个视觉语言）
+        View handle = new View(this);
+        handle.setBackground(Ui.round(Ui.LINE, 2f, this, null));
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(dp(36), dp(4));
+        hlp.gravity = Gravity.CENTER_HORIZONTAL;
+        hlp.topMargin = dp(8);
+        sheet.addView(handle, hlp);
+
+        TextView title = Ui.h2(this, getString(R.string.settings_lang_section));
+        LinearLayout.LayoutParams tlp = Ui.lpMatch();
+        tlp.topMargin = dp(14);
+        sheet.addView(title, tlp);
+
+        TextView hint = Ui.sub(this, getString(R.string.lang_pick_hint));
+        hint.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams hlp2 = Ui.lpMatch();
+        hlp2.topMargin = dp(6);
+        sheet.addView(hint, hlp2);
+
+        // ---- 选项：每项一张卡，左侧语言名，右侧选中勾 ----
+        for (int i = 0; i < levels.length; i++) {
+            final int level = levels[i];
+            final boolean on = level == cur;
+
+            LinearLayout row = Ui.row(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(52));
+            row.setPadding(dp(14), 0, dp(14), 0);
+            row.setBackground(on
+                    ? Ui.round(Ui.ACCENT_SOFT, 14f, this, null)
+                    : Ui.rippleCard(this, 14, Ui.LINE));
+
+            TextView name = Ui.text(this, Lang.displayName(this, level),
+                    14f, on ? Ui.ACCENT : Ui.TEXT, on);
+            row.addView(name, Ui.lpWeight(1f));
+
+            // 当前项右侧打勾；未选中的位置留空（不加占位，避免行高不同）
+            if (on) {
+                TextView mark = Ui.text(this, "✓", 16f, Ui.ACCENT, true);
+                row.addView(mark);
+            }
+
+            row.setOnClickListener(v -> {
+                Ui.tick(v);
+                dlg.dismiss();
+                if (Prefs.language(this) == level) return;
+                Prefs.setLanguage(this, level);
+                rebuiltForLang = true;      // 让新实例知道：别播淡入
+                recreate();
+            });
+
+            LinearLayout.LayoutParams rlp = Ui.lpMatch();
+            rlp.topMargin = dp(7);
+            sheet.addView(row, rlp);
+        }
+
+        dlg.setContentView(sheet);
+        dlg.show();
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dlg.getWindow().setGravity(Gravity.BOTTOM);
+            dlg.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    /**
+     * 简介按当前界面语言显示。
+     *
+     * 官方接口只有 zh-CN / ja / en，所以繁體中文档位拿到的是简体原文，
+     * 这里在显示层转一遍（见 ZhTw 的注释）。其他语言原样返回。
+     */
+    private String overviewFor(String raw) {
+        if (raw == null || raw.isEmpty()) return raw;
+        return Prefs.language(this) == Prefs.LANG_ZH_TW ? ZhTw.toTw(raw) : raw;
+    }
+
     private LinearLayout.LayoutParams chipLp() {
         LinearLayout.LayoutParams p = Ui.lpWrap();
         p.rightMargin = dp(8);
@@ -1224,14 +1395,99 @@ public class MainActivity extends Activity {
 
     // ============================================================ 首次引导
 
+    /**
+     * 首次引导。
+     *
+     * 【为什么不用 AlertDialog】
+     * 引导页顶部要放一排语言选择 —— 外国用户如果系统语言不是中文/日文，
+     * 靠「跟随系统」会看到英文（见 Lang.locale 的兜底），但万一他要的是别的，
+     * 得在第一屏就能改。系统 AlertDialog 塞不进自定义控件，所以自绘。
+     *
+     * 语言切换后直接 recreate()，引导页会重新弹出（因为 firstRun 标记还没写）。
+     */
     private void showFirstRun() {
-        new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.firstrun_title))
-                .setMessage(getString(R.string.firstrun_message))
-                .setPositiveButton(getString(R.string.firstrun_full), (d, w) -> doPreload(true))
-                .setNegativeButton(getString(R.string.firstrun_quick), (d, w) -> doPreload(false))
-                .setCancelable(false)
-                .show();
+        final Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout box = Ui.col(this);
+        box.setBackground(Ui.round(Ui.CARD, 20, this, null));
+        int pad = dp(20);
+        box.setPadding(pad, dp(18), pad, dp(14));
+
+        // ---- 顶部语言选择（紧凑横排，四个档位）----
+        LinearLayout langRow = Ui.row(this);
+        final int[] levels = {Prefs.LANG_FOLLOW, Prefs.LANG_ZH, Prefs.LANG_ZH_TW,
+                Prefs.LANG_EN, Prefs.LANG_JA};
+        final int cur = Prefs.language(this);
+        for (int i = 0; i < levels.length; i++) {
+            final int level = levels[i];
+            TextView seg = Ui.segmentItem(this, Lang.displayName(this, level), level == cur);
+            seg.setMinimumHeight(dp(34));
+            seg.setTextSize(11f);
+            seg.setOnClickListener(v -> {
+                Ui.tick(v);
+                if (Prefs.language(this) == level) return;
+                Prefs.setLanguage(this, level);
+                dlg.dismiss();
+                recreate();     // 重建后 showFirstRun 会再弹一次
+            });
+            LinearLayout.LayoutParams lp = Ui.lpWeight(1f);
+            if (i > 0) lp.leftMargin = dp(4);
+            langRow.addView(seg, lp);
+        }
+        box.addView(langRow);
+
+        View gap = new View(this);
+        box.addView(gap, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(14)));
+
+        // ---- 标题 ----
+        TextView title = Ui.h2(this, getString(R.string.firstrun_title));
+        box.addView(title);
+
+        // ---- 正文（可滚动：小屏上这段挺长）----
+        TextView msg = Ui.body(this, getString(R.string.firstrun_message));
+        msg.setLineSpacing(dp(2), 1f);
+        msg.setPadding(0, dp(10), 0, 0);
+        ScrollView sc = new ScrollView(this);
+        sc.addView(msg);
+        LinearLayout.LayoutParams scLp = Ui.lpMatch();
+        scLp.height = 0;
+        scLp.weight = 1f;
+        box.addView(sc, scLp);
+
+        // ---- 两个按钮 ----
+        LinearLayout btns = Ui.row(this);
+        btns.setPadding(0, dp(12), 0, 0);
+
+        TextView quick = Ui.ghostBtn(this, getString(R.string.firstrun_quick));
+        quick.setOnClickListener(v -> {
+            Ui.tick(v);
+            dlg.dismiss();
+            doPreload(false);
+        });
+        LinearLayout.LayoutParams qlp = Ui.lpWeight(1f);
+        qlp.rightMargin = dp(8);
+        btns.addView(quick, qlp);
+
+        TextView full = Ui.primaryBtn(this, getString(R.string.firstrun_full));
+        full.setOnClickListener(v -> {
+            Ui.tick(v);
+            dlg.dismiss();
+            doPreload(true);
+        });
+        btns.addView(full, Ui.lpWeight(1f));
+
+        box.addView(btns);
+
+        dlg.setContentView(box);
+        dlg.setCancelable(false);
+        dlg.show();
+        // setLayout 必须在 show() 之后才生效（Window 在 show 前还没真正挂上）
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dlg.getWindow().setLayout(dp(320), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     // ============================================================ 同步 / 补齐
@@ -1498,6 +1754,13 @@ public class MainActivity extends Activity {
     }
 
     private void showDetail(Lut l) {
+        // 库里这篇简介是不是当前界面语言？不是就后台补拉一次。
+        // 场景：用户切了界面语言，但库里的简介还是上次拉的那版（见 TextLang）。
+        // 专题条目不走这里 —— 它们的文案手写在 Anniv25 里，另有路径。
+        final boolean needLangRefetch =
+                Anniv25.byLutCode(l.code) == null
+                        && (l.overview.isEmpty() || !TextLang.matches(l.overview, Api.lang()));
+
         final Dialog dlg = new Dialog(this);
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
@@ -1605,16 +1868,36 @@ public class MainActivity extends Activity {
         meta.setPadding(0, dp(4), 0, dp(4));
         // genreLabel() 空值返回 "—"，那是给「有题材但显示不出来」兜底的。
         // 专题条目本来就没有题材，画个 "—" 芯片是噪音，直接跳过。
-        if (!l.genreCode.isEmpty()) meta.addView(metaChip(l.genreLabel()), metaChipLp());
+        if (!l.genreCode.isEmpty()) meta.addView(metaChip(l.genreLabel(this)), metaChipLp());
         if (!l.photoStyle.isEmpty()) meta.addView(metaChip(l.photoStyle), metaChipLp());
         if (!l.countryCode.isEmpty()) meta.addView(metaChip(l.countryCode), metaChipLp());
         col.addView(meta);
 
-        if (!l.overview.isEmpty()) {
-            TextView ov = Ui.body(this, l.overview);
+        if (!l.overview.isEmpty() || needLangRefetch) {
+            final TextView ov = Ui.body(this, overviewFor(l.overview));
             ov.setLineSpacing(dp(3), 1f);
             ov.setPadding(0, dp(8), 0, 0);
             col.addView(ov);
+
+            // 库里这篇简介不是当前界面语言 → 后台补拉一次，回来替换文字。
+            // 只拉这一条（一个请求），不做全量重拉：用户只是想看详情，
+            // 没必要为了三条文字等三分钟（见 TextLang 的注释）。
+            if (needLangRefetch) {
+                pool.execute(() -> {
+                    try {
+                        Lut fresh = Api.detail(l.code, Api.lang(), null);
+                        if (fresh == null || fresh.overview.isEmpty()) return;
+                        ui.post(() -> {
+                            ov.setText(overviewFor(fresh.overview));
+                            // 顺手写回库：下次打开就不用再拉了
+                            store.upsertDetail(fresh);
+                        });
+                    } catch (Exception ignored) {
+                        // 拉不到就维持原文，不弹错误 —— 用户只是想看图，
+                        // 简介语言不对是次要问题，不该打断浏览。
+                    }
+                });
+            }
         }
 
         // ---- 底部操作：收藏（左） + 下载（右），等宽并排 ----
@@ -1719,7 +2002,7 @@ public class MainActivity extends Activity {
     private String detailText(Lut l) {
         StringBuilder m = new StringBuilder();
         m.append(getString(R.string.detail_label_creator)).append(l.creatorName).append("（").append(l.creatorCode).append("）\n");
-        m.append(getString(R.string.detail_label_genre)).append(l.genreLabel()).append("（").append(l.genreCode).append("）\n");
+        m.append(getString(R.string.detail_label_genre)).append(l.genreLabel(this)).append("（").append(l.genreCode).append("）\n");
         m.append(getString(R.string.detail_label_style))
                 .append(l.photoStyle.isEmpty() ? getString(R.string.detail_style_missing) : l.photoStyle)
                 .append("\n");
@@ -1727,8 +2010,9 @@ public class MainActivity extends Activity {
         m.append(getString(R.string.detail_label_downloads)).append(Ui.num(l.downloads)).append("\n");
         m.append("code：").append(l.code).append("\n");
         if (!l.overview.isEmpty()) {
-            m.append(getString(R.string.detail_overview_prefix)).append(l.overview.length() > 400
-                    ? l.overview.substring(0, 400) + "…" : l.overview);
+            String ovText = overviewFor(l.overview);
+            m.append(getString(R.string.detail_overview_prefix)).append(ovText.length() > 400
+                    ? ovText.substring(0, 400) + "…" : ovText);
         }
         m.append(getString(R.string.detail_foot));
         return m.toString();
@@ -2118,6 +2402,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+
+        // 从设置里切了语言 → 本页的 Context 还是旧语言，必须整体重建。
+        // 只 dropTab 不够：Activity 自己的 getString() 绑在 attachBaseContext
+        // 包出来的那份 Context 上，换语言只能重建。
+        // （2026-12-08 实机发现：在设置里切到日文，返回后本页仍是中文）
+        int curLang = Prefs.language(this);
+        if (curLang != boundLang) {
+            boundLang = curLang;
+            rebuiltForLang = true;
+            recreate();
+            return;
+        }
+
         // 从「我的下载」返回时数字可能变了
         if (tab == TAB_MINE && tabViews.get(TAB_MINE) != null) {
             dropTab(TAB_MINE);

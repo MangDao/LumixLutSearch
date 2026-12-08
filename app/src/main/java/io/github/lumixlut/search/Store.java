@@ -271,9 +271,13 @@ public class Store extends Db {
          * 这里补「题材/格调」两个最有辨识度的维度，缩略图再补一层视觉信息。
          */
         public String line2() {
+            return line2(null);
+        }
+
+        public String line2(android.content.Context c) {
             StringBuilder sb = new StringBuilder();
             if (!creatorName.isEmpty()) sb.append(creatorName);
-            String genre = genreLabel();
+            String genre = c == null ? genreLabel() : genreLabel(c);
             if (!genre.isEmpty()) {
                 if (sb.length() > 0) sb.append("  ·  ");
                 sb.append(genre);
@@ -285,10 +289,17 @@ public class Store extends Db {
             return sb.toString();
         }
 
-        /** movie → 视频，still → 照片。与 Lut.genreLabel 保持一致。 */
+        /** movie → 视频，still → 照片。与 Lut.genreLabel 保持一致（无 Context 的兜底）。 */
         public String genreLabel() {
             if ("movie".equals(genreCode)) return "视频";
             if ("still".equals(genreCode)) return "照片";
+            return "";
+        }
+
+        /** 带 Context 的版本，跟随界面语言。见 Lut.genreLabel(Context) 的注释。 */
+        public String genreLabel(android.content.Context c) {
+            if ("movie".equals(genreCode)) return c.getString(R.string.filter_genre_movie);
+            if ("still".equals(genreCode)) return c.getString(R.string.filter_genre_still);
             return "";
         }
 

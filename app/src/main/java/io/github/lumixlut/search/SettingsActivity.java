@@ -34,6 +34,17 @@ import java.util.concurrent.Executors;
  *   离线样张   —— 把官方样张缓存到本地，换完全离线也能做滑动对比（约 50 MB）
  */
 public class SettingsActivity extends Activity {
+    /**
+     * 应用内语言切换的入口。
+     *
+     * 必须在 super 之前把 base 包一层，`getString()` / 布局才会走选定语言。
+     * 见 {@link Lang#wrap} 的注释（为什么不用 API 33 的 per-app locale）。
+     */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(Lang.wrap(base));
+    }
+
 
     /** 当前在哪一级："" = 条目列表；其它 = 二级页 key。 */
     private String page = "";
@@ -52,6 +63,8 @@ public class SettingsActivity extends Activity {
     private LinearLayout boxHaptic;
     private LinearLayout boxLook;
     private LinearLayout boxAbout;
+    /** 语言区（只在一级列表页显示，和 listBox 同进同出）。 */
+    private LinearLayout boxLang;
 
     private Store store;
     private TextView freqState;
@@ -124,6 +137,7 @@ public class SettingsActivity extends Activity {
         boolean list = page.isEmpty();
 
         listBox.setVisibility(list ? View.VISIBLE : View.GONE);
+        if (boxLang != null) boxLang.setVisibility(list ? View.VISIBLE : View.GONE);
         boxSync.setVisibility(PAGE_SYNC.equals(page) ? View.VISIBLE : View.GONE);
         boxCache.setVisibility(PAGE_CACHE.equals(page) ? View.VISIBLE : View.GONE);
         boxHaptic.setVisibility(PAGE_HAPTIC.equals(page) ? View.VISIBLE : View.GONE);
@@ -175,12 +189,8 @@ public class SettingsActivity extends Activity {
         addEntry(card, getString(R.string.mine_about), "",
                 () -> setPage(PAGE_ABOUT));
 
-        TextView foot = Ui.text(this,
-                getString(R.string.settings_footer_fmt,
-                        getString(R.string.app_name), appVersion()),
-                10f, Ui.TEXT_WEAK, false);
-        foot.setPadding(0, dp(18), 0, 0);
-        listBox.addView(foot);
+        // 页脚挪到语言区之后单独加（见下方），这里不再塞进 listBox 的尾部 ——
+        // 否则「语言」会紧贴在页脚文字下面，看起来像语言区被页脚隔断了。
     }
 
     /** 一行：左标题 + 右摘要 + ›，整行可点（≥48dp）。 */
@@ -228,6 +238,18 @@ public class SettingsActivity extends Activity {
         if (!Prefs.hapticOn(this)) return getString(R.string.settings_row_haptic_off);
         String[] labels = getResources().getStringArray(R.array.settings_haptic_levels);
         return getString(R.string.settings_row_haptic_on_fmt, labels[Prefs.hapticLevel(this)]);
+    }
+
+    /** 语言选项格：选中时用强调色描边 + 淡底，未选中是普通卡片色。 */
+    private void paintLangCell(TextView cell, boolean on) {
+        cell.setTypeface(Ui.medium());
+        if (on) {
+            cell.setTextColor(Ui.ACCENT);
+            cell.setBackground(Ui.round(0x1A0B6E4F, Ui.R_BTN, this, null));
+        } else {
+            cell.setTextColor(Ui.TEXT);
+            cell.setBackground(Ui.rippleCard(this, Ui.R_BTN, Ui.LINE));
+        }
     }
 
     /**
@@ -520,6 +542,85 @@ public class SettingsActivity extends Activity {
                     Build.VERSION.RELEASE));
             boxLook.addView(lookDesc);
         }
+
+        boxAbout = Ui.col(this);
+        root.addView(boxAbout);
+
+        // ========================================== 语言
+        //
+        // 放在「关于」下方、页脚上方：语言属于「这个应用怎么显示」，
+        // 和外观是一类设置，但出现频率低于外观，所以排在卡片列表之外。
+        // 上边距比正常分节大一些 —— 要和上面的卡片列表明确断开。
+        // 装进 boxLang 是为了和 listBox 同进同出（见 setPage）。
+        boxLang = Ui.col(this);
+        root.addView(boxLang);
+        LinearLayout.LayoutParams boxLangLp = Ui.lpMatch();
+        boxLangLp.topMargin = dp(18);
+        boxLang.setLayoutParams(boxLangLp);
+
+        boxLang.addView(section(getString(R.string.settings_lang_section)));
+
+        TextView langDesc = new TextView(this);
+        langDesc.setTextSize(12f);
+        langDesc.setTextColor(Ui.TEXT_SUB);
+        langDesc.setLineSpacing(dp(2), 1f);
+        langDesc.setPadding(0, 0, 0, dp(6));
+        langDesc.setText(R.string.settings_lang_desc);
+        boxLang.addView(langDesc);
+
+        // 四个档位：跟随系统 / 简体中文 / English / 日本語
+        // 五个档位：跟随系统 / 简体 / 繁體 / English / 日本語
+        // 每行两个，共三行（最后一行只有一个，靠左）
+        final int[] langLevels = {
+                Prefs.LANG_FOLLOW, Prefs.LANG_ZH, Prefs.LANG_ZH_TW,
+                Prefs.LANG_EN, Prefs.LANG_JA,
+        };
+        final int curLang = Prefs.language(this);
+
+        // 四个标签挤一行太窄（「跟随系统」+「简体中文」+「English」+「日本語」），
+        // 所以用 2×2 网格而不是单排。
+        final int rows = (langLevels.length + 1) / 2;
+        for (int row = 0; row < rows; row++) {
+            LinearLayout line = Ui.row(this);
+            for (int col = 0; col < 2; col++) {
+                final int idx = row * 2 + col;
+                if (idx >= langLevels.length) break;
+                final int level = langLevels[idx];
+
+                TextView cell = new TextView(this);
+                cell.setText(Lang.displayName(this, level));
+                cell.setTextSize(13f);
+                cell.setGravity(Gravity.CENTER);
+                cell.setMinimumHeight(dp(46));
+                paintLangCell(cell, level == curLang);
+
+                cell.setOnClickListener(v -> {
+                    Ui.tick(v);
+                    // 选同一个档位就不重建了，避免无谓的闪屏
+                    if (Prefs.language(SettingsActivity.this) == level) return;
+                    Prefs.setLanguage(SettingsActivity.this, level);
+                    // 语言变了必须重建 Activity 才会重新解析资源。
+                    // 直接 recreate()：用户改语言时本来就预期界面刷新，
+                    // 不做“请重启应用”那种半吊子处理。
+                    recreate();
+                });
+
+                LinearLayout.LayoutParams clp = Ui.lpWeight(1f);
+                int t = row == 0 ? 0 : dp(5);
+                int l = col == 0 ? 0 : dp(5);
+                clp.setMargins(l, t, 0, 0);
+                line.addView(cell, clp);
+            }
+            boxLang.addView(line, Ui.lpMatch());
+        }
+
+        // 页脚：整页收尾，放在语言区之后。
+        TextView pageFoot = Ui.text(this,
+                getString(R.string.settings_footer_fmt,
+                        getString(R.string.app_name), appVersion()),
+                10f, Ui.TEXT_WEAK, false);
+        pageFoot.setPadding(0, dp(18), 0, 0);
+        boxLang.addView(pageFoot);
 
         boxAbout = Ui.col(this);
         root.addView(boxAbout);

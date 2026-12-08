@@ -50,6 +50,17 @@ import io.github.lumixlut.edit.ui.ToneCurveView;
  * 后面几个 tab（调整 / 裁剪 / 相框 / 导出）按同一骨架往上长。
  */
 public class EditActivity extends Activity {
+    /**
+     * 应用内语言切换的入口。
+     *
+     * 必须在 super 之前把 base 包一层，`getString()` / 布局才会走选定语言。
+     * 见 {@link Lang#wrap} 的注释（为什么不用 API 33 的 per-app locale）。
+     */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(io.github.lumixlut.search.Lang.wrap(base));
+    }
+
 
     private static final int REQ_PICK_PHOTO = 101;
     private static final int REQ_PICK_LUT = 102;

@@ -131,7 +131,7 @@ public class LutCardAdapter extends BaseAdapter {
 
         StringBuilder sb = new StringBuilder();
         sb.append(l.creatorName.isEmpty() ? "—" : l.creatorName);
-        sb.append("  ·  ").append(l.genreLabel());
+        sb.append("  ·  ").append(l.genreLabel(h.meta.getContext()));
         if (!l.photoStyle.isEmpty()) sb.append("  ·  ").append(l.photoStyle);
         if (!l.countryCode.isEmpty()) sb.append("  ·  ").append(l.countryCode);
         h.meta.setText(sb.toString());

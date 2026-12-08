@@ -97,18 +97,47 @@ public class Lut {
     }
 
     public String line2() {
+        return line2(null);
+    }
+
+    /**
+     * 带 Context 的副标题（创作者 · 题材 · 格调 · 国家）。
+     *
+     * `c` 为 null 时退化成中文，给没有 Activity 的路径兜底。
+     */
+    public String line2(android.content.Context c) {
         StringBuilder sb = new StringBuilder();
         sb.append(creatorName.isEmpty() ? "—" : creatorName);
-        sb.append("  ·  ").append(genreLabel());
+        sb.append("  ·  ").append(c == null ? genreLabel() : genreLabel(c));
         if (!photoStyle.isEmpty()) sb.append("  ·  ").append(photoStyle);
         if (!countryCode.isEmpty()) sb.append("  ·  ").append(countryCode);
         return sb.toString();
     }
 
-    /** movie → 视频，still → 照片。对应 App 的 community_lut_title_*_lut。 */
+    /** movie → 视频/Video/動画，still → 照片/Photo/写真。对应 App 的 community_lut_title_*_lut。 */
     public String genreLabel() {
+        // 无 Context 的兜底：给「还没拿到 Activity」的路径用（如 Db 读盘后立刻拼字符串）。
+        // 会翻界面的调用点应改用 genreLabel(Context)，见下方。
         if ("movie".equals(genreCode)) return "视频";
         if ("still".equals(genreCode)) return "照片";
+        return genreCode.isEmpty() ? "—" : genreCode;
+    }
+
+    /**
+     * 带 Context 的版本，走资源表以跟随界面语言。
+     *
+     * 【为什么不在 genreLabel() 里直接查资源】
+     * Lut 是纯数据类，不带 Context。硬塞一个进去会让所有构造路径都要传，
+     * 包括解析 JSON 的地方 —— 那里根本不涉及界面语言。
+     * 所以保留无参版本，只在真正渲染文字的地方用这个重载。
+     */
+    public String genreLabel(android.content.Context c) {
+        if ("movie".equals(genreCode)) {
+            return c.getString(R.string.filter_genre_movie);
+        }
+        if ("still".equals(genreCode)) {
+            return c.getString(R.string.filter_genre_still);
+        }
         return genreCode.isEmpty() ? "—" : genreCode;
     }
 

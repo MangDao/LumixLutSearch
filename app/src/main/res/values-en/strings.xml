@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  界面文案唯一真源。
+
+  约定（2026-10-18 引入，做 strings.xml 迁移时定下，别随意破坏）：
+    1. 命名  <屏>_<用途>：settings_cache_desc / rank_empty / dl_btn_clear
+    2. 带参数的加 _fmt 后缀，用位置占位符 %1$s / %2$d（**别用裸 %s**，将来换语序不用改代码）
+    3. 换行写 \n；中文引号「」直接用；& < ' 需转义；带参字符串里的 % 要写 %%
+       **以空格开头/结尾的文案必须整段用双引号包住**（`" · 按下载量"`），
+       否则 AAPT 会把首尾 ASCII 空格吃掉 —— 实测踩过：`·` 前少一个空格，榜单摘要整行左移。
+       全角空格 U+3000（　）不会被吃，可以放心用
+    4. **不搬的**：格式化/单位片段（Ui.compact 的 "%.1f万"、以及代码里拼的 " 枚"/"枚 · "）、
+       日志 tag、异常消息（IOException 文案留在 throw 处，翻堆栈时最省事）
+    5. 数组类文案用 <string-array>，数组里的"键"（如自动更新的 open/1d/3d）仍留在代码，
+       文案与键分开，别混成一张表
+-->
+<resources>    <!-- Generated from values/strings.xml. See .i18n/ for the source tables. -->
+    <string name="app_name">LUT Finder</string>
+    <string name="dl_title">My Downloads</string>
+    <string name="fav_title">My Favorites</string>
+    <string name="fav_refresh">Refresh</string>
+    <string name="fav_clear">Clear…</string>
+    <string name="fav_count_fmt">%1$d LUTs</string>
+    <string name="fav_count_dl_fmt">, %1$d downloaded</string>
+    <string name="fav_downloads_fmt">%1$s downloads</string>
+    <string name="fav_saved_fmt">Saved %1$s</string>
+    <string name="fav_badge_downloaded">  ·  ✓ Downloaded</string>
+    <string name="fav_action_detail">Details</string>
+    <string name="fav_action_goto_download">Download</string>
+    <string name="fav_removed_fmt">Removed from favorites: %1$s</string>
+    <string name="fav_already_empty">No favorites yet</string>
+    <string name="fav_clear_title">Clear favorites</string>
+    <string name="fav_clear_message_fmt">%1$d favorites.\n\nThis only clears the favorite records. Downloaded .cube files are not affected.</string>
+    <string name="fav_clear_ok">Clear</string>
+    <string name="fav_cleared">Favorites cleared</string>
+    <string name="fav_foot">Tap a row to see details; tap the star to unfavorite.\nFavorites just remember what you want to keep — downloaded LUTs are managed in My Downloads.</string>
+    <string name="fav_detail_toggle_on">★ Saved</string>
+    <string name="fav_detail_toggle_off">☆ Save</string>
+    <string name="fav_added_toast">Saved</string>
+    <string name="fav_removed_toast">Removed</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_title">Update available</string>
+    <string name="update_ver_fmt">New %1$s　·　Current %2$s</string>
+    <string name="update_size_fmt">Package %1$s MB</string>
+    <string name="update_later">Later</string>
+    <string name="update_download_now">Download &amp; install</string>
+    <string name="update_open_page">Open download page</string>
+    <string name="update_downloading">Downloading update</string>
+    <string name="update_dl_done">Download complete, opening installer</string>
+    <string name="update_dl_failed">Download failed, opening browser</string>
+    <string name="update_install_failed">Cannot start installer: %1$s</string>
+    <string name="update_no_browser">No browser available</string>
+    <string name="update_up_to_date">You\'re on the latest version</string>
+    <string name="update_failed">Update check failed, please check your network</string>
+    <string name="update_available_fmt">Version %1$s available</string>
+    <string name="update_check_now">Check for updates</string>
+    <string name="update_check_sub_fmt">Current %1$s</string>
+    <string name="update_new_badge">Update</string>
+    <string name="settings_lang_section">Language</string>
+    <string name="settings_lang_follow">System</string>
+    <string name="lang_pick_hint">The interface rebuilds immediately. LUT names and descriptions come from the official Panasonic API, which only offers Simplified Chinese, English and Japanese — so they stay in Simplified Chinese when Traditional Chinese is selected.</string><string name="settings_lang_desc">The interface rebuilds immediately. LUT names and descriptions come from the official LUMIX Lab API and stay in their original language.</string>
+    <string name="dl_done_toast_fmt">%1$s downloaded</string>
+    <string name="dl_failed_toast_fmt">%1$s download failed: %2$s</string>
+    <string name="dl_retry_fmt">%1$s · Rate limited, retrying in %3$ds (attempt %2$d)</string>
+    <string name="mine_favs">My Favorites</string>
+    <string name="mine_favs_sub_fmt">%1$d LUTs saved</string>
+    <string name="mine_favs_sub_empty">Nothing saved yet — tap Save on any LUT</string>
+    <string name="anniv_section">Panasonic 25th Anniversary &amp; Official LUTs</string>
+    <string name="anniv_more">More ›</string>
+    <string name="anniv_badge">Panasonic 25th Anniversary LUT</string>
+    <string name="anniv_badge_short">25th</string>
+    <string name="anniv_source">Material and descriptions from Lumix Club (panasonicshuma.cn), unofficial mirror</string>
+    <string name="anniv_hint">← Drag the handle to compare Original / LUT → Material provided by Lumix Club</string>
+    <string name="anniv_base_fmt">Based on %1$s</string>
+    <string name="anniv_dl_btn">Download .cube</string>
+    <string name="anniv_dl_busy">Downloading…</string>
+    <string name="anniv_dl_done_title">Download complete</string>
+    <string name="anniv_dl_done_fmt">Saved %1$d .cube files:\n%2$s\n\nTo: %3$s</string>
+    <string name="anniv_dl_fail">Download failed</string>
+    <string name="songying_title">Panasonic 25th Anniversary &amp; Official LUTs</string>
+    <string name="songying_sub">Material and descriptions from Lumix Club (panasonicshuma.cn) · Unofficial tool</string>
+    <string name="songying_vlt">VLT</string>
+    <string name="songying_empty">Nothing in this category yet</string>
+    <string name="songying_shared_compare">Both official versions share one comparison image</string>
+    <string name="songying_dl_fmt">Download %1$s</string>
+    <string name="songying_dl_done_fmt">Saved %1$d files:\n%2$s\n\nTo: %3$s</string>
+    <string name="set_title">Settings</string>
+    <string name="search_title">Search</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_clear">Clear</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_filter">Filter</string>
+    <string name="cd_download">Download</string>
+    <string name="common_expand">Expand</string>
+    <string name="common_collapse">Collapse</string>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_close">Close</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_clear">Clear</string>
+    <string name="common_expand_all">Expand all</string>
+    <string name="common_all">All</string>
+    <string name="tab_discover">Discover</string>
+    <string name="tab_rank">Ranking</string>
+    <string name="tab_filter">Filter</string>
+    <string name="tab_mine">Mine</string><string name="tab_edit">Edit</string><string name="count_unit_fmt">%1$s LUTs</string>
+    <string name="discover_seg_all_fmt">All %1$d</string>
+    <string name="discover_seg_movie_fmt">Video %1$d</string>
+    <string name="discover_seg_still_fmt">Photo %1$d</string>
+    <string name="discover_empty_lib">Local library is empty — go to Mine and tap Update.</string>
+    <string name="discover_empty_genre">No data in this genre yet.</string>
+    <string name="discover_hot">Popular</string>
+    <string name="discover_styles">Browse by Photo Style</string>
+    <string name="discover_styles_empty">No Photo Style data yet — tap Fill in Styles below.</string>
+    <string name="discover_styles_hint_fmt">%1$d styles, tap Expand to see all</string>
+    <string name="discover_lib_section">Local library</string>
+    <string name="discover_preload">Preload all</string>
+    <string name="discover_enrich">Fill in styles</string>
+    <string name="discover_style_dist">Style distribution</string>
+    <string name="discover_foot_fmt">LUT Finder %1$s　Data from the official LUMIX Lab API. Unofficial, not affiliated with Panasonic.\nThe server catalog holds 199 entries; the local library is the full set.</string>
+    <string name="mine_title">Mine</string>
+    <string name="mine_section_content">Content</string>
+    <string name="mine_downloads">My Downloads</string>
+    <string name="mine_downloads_sub_fmt">%1$d .cube files downloaded by this app</string>
+    <string name="mine_settings">Settings</string>
+    <string name="mine_settings_sub">Auto-update interval · Offline sample cache</string>
+    <string name="mine_lib_section">Local library</string>
+    <string name="mine_lib_state_fmt">%1$d LUTs, %2$d with style</string>
+    <string name="mine_sync_fmt">Last synced: %1$s</string>
+    <string name="mine_about">About</string>
+    <string name="mine_about_body">A search / filter / download tool for LUMIX Lab community LUTs.\nUnofficial, not affiliated with Panasonic in any way.\n\nData comes from the official LUMIX Lab API; every filter dimension is a real server field, with no text inference. The server offers neither search nor sorting, so everything runs on local SQL.\n\nThis tool bundles and distributes no LUT files — downloads always go straight to the official API.</string>
+    <string name="firstrun_title">First time here</string>
+    <string name="firstrun_message">Choose how to pull the community LUT catalog locally:\n\n[Full preload] Recommended\n  Pull the catalog, then fill in Photo Style and official samples one by one.\n  About 3 minutes. Only after this can you filter by style and use the swipe comparison.\n\n[Quick start]\n  Pull name / creator / genre / country / downloads only, about 30 seconds.\n  Style and samples can be filled in later from Discover.</string>
+    <string name="firstrun_full">Full preload</string>
+    <string name="firstrun_quick">Quick start</string>
+    <string name="rank_title">Ranking</string>
+    <string name="rank_board_lut">LUTs</string>
+    <string name="rank_board_creator">Creators</string>
+    <string name="rank_sort_lut">Sorted by downloads</string>
+    <string name="rank_sort_creator">Sorted by total downloads</string>
+    <string name="rank_only_fmt">%1$s only  ✕</string>
+    <string name="rank_hit_none">No matches</string>
+    <string name="rank_hit_fmt">%1$d matches</string>
+    <string name="rank_creators_fmt">%1$d creators</string>
+    <string name="rank_note_lut"> · by downloads</string>
+    <string name="rank_note_creator"> · by total downloads (sum over every LUT)</string>
+    <string name="rank_style_fmt"> · Style %1$s</string>
+    <string name="rank_country_fmt"> · Country %1$s</string>
+    <string name="rank_empty_creator">No matching creators</string>
+    <string name="rank_empty_lut">No matching LUTs</string>
+    <string name="rank_empty_lut_by_creator">This creator has no matching LUTs</string>
+    <string name="filter_tab_cond">Filters</string>
+    <string name="filter_tab_empty_hint">Photo Style and genre are mutually exclusive (VLOG belongs to video only, every other style to photos),\nso combinations like Photo + VLOG are empty by design.\nRemove one...</string>
+    <string name="filter_tab_clear">Clear filters, show all</string>
+    <string name="filter_sum_hit_fmt">%1$d matches</string>
+    <string name="filter_sum_genre_fmt">Genre %1$d</string>
+    <string name="filter_sum_style_fmt">Style %1$d</string>
+    <string name="filter_sum_country_fmt">Country %1$d</string>
+    <string name="filter_sum_creator">Creators</string>
+    <string name="filter_sum_parts_fmt">　(%1$s)</string>
+    <string name="filter_sum_keyword_fmt">　Keyword \"%1$s\"</string>
+    <string name="filter_sum_shared_hint">Shared with the Ranking tab — switching over keeps them</string>
+    <string name="sync_auto_done_fmt">Catalog auto-updated (%1$d entries)</string>
+    <string name="sync_done_fmt">Synced %1$d entries</string>
+    <string name="sync_failed_fmt">Update failed: %1$s</string>
+    <string name="sync_throttled_fmt">Rate limited, retry %1$d in %2$ds…</string>
+    <string name="sync_progress_fmt">Progress %1$d / %2$d</string>
+    <string name="sync_catalog_busy">Updating catalog…</string>
+    <string name="sync_fetching">Fetching</string>
+    <string name="preload_title">Preload all</string>
+    <string name="preload_message_fmt">Pull the catalog, then fill in Photo Style and official samples.\n%1$d / %2$d done.\nFinished entries are skipped.</string>
+    <string name="preload_start">Start</string>
+    <string name="preload_running">Preloading…</string>
+    <string name="sync_catalog_running">Syncing catalog…</string>
+    <string name="busy_preparing">Preparing</string>
+    <string name="preload_fetch_catalog">Fetching catalog…</string>
+    <string name="preload_enrich_step_fmt">Filling %1$d/%2$d</string>
+    <string name="done_title">Done</string>
+    <string name="done_message_fmt">%1$d catalog entries\n%2$d enriched\n%3$d in local library</string>
+    <string name="error_title">Something went wrong</string>
+    <string name="enrich_all_done">Style and samples are fully filled in</string>
+    <string name="enrich_title">Fill in styles / samples</string>
+    <string name="enrich_message_fmt">%1$d left, about %2$d minutes (the server rate-limits, this can\'t go faster).\nOnly after this can you compare against the official original.\nYou can also fill the 60 most downloaded first.</string>
+    <string name="enrich_first_60">Fill 60</string>
+    <string name="enrich_all">All</string>
+    <string name="enrich_running">Filling in…</string>
+    <string name="enrich_step_fmt">%1$d/%2$d</string>
+    <string name="enrich_done_fmt">%1$d filled in</string>
+    <string name="styles_empty">No style data yet — fill in styles first</string>
+    <string name="styles_dist_title">Style distribution</string>
+    <string name="styles_dist_head_fmt">%1$d filled in locally\n\n</string>
+    <string name="styles_dist_row_fmt">%-12s %3d LUTs   %s downloads\n</string>
+    <string name="styles_dist_note">\nStyle codes come from the official source and are all real fields.</string>
+    <string name="detail_no_before_hint">The official source has no original for this LUT, showing the result only</string>
+    <string name="detail_no_sample">This LUT has no official sample</string>
+    <string name="detail_no_sample_hint">Samples need enriched details: go back to Discover and tap Fill in Styles</string>
+    <string name="detail_download_btn">Download .cube</string>
+    <string name="detail_label_creator">Creator: </string>
+    <string name="detail_label_genre">Genre: </string>
+    <string name="detail_label_style">Style: </string>
+    <string name="detail_label_country">Country: </string>
+    <string name="detail_label_downloads">Downloads: </string>
+    <string name="detail_style_missing">Not filled in</string>
+    <string name="detail_overview_prefix">\nDescription: </string>
+    <string name="detail_foot">\n\nDownload fetches a 33-grid .cube from the official API (17-grid files are rejected by LUMIX Lab).\nSamples are provided officially</string>
+    <string name="detail_samples_loading_fmt">Loading samples… %1$d/2 ready</string>
+    <string name="detail_samples_ready">← Drag the handle to compare Original / LUT →　Samples provided officially</string>
+    <string name="detail_samples_after_only">(The official source has no original for this LUT, showing the result only)</string>
+    <string name="detail_samples_failed">Sample loading failed · tap to retry</string>
+    <string name="dl_busy">Downloading…</string>
+    <string name="dl_failed">Download failed</string>
+    <string name="dl_done_title">Download complete</string>
+    <string name="dl_done_message_fmt">Extracted: %1$s\nSaved to: %2$s\nOfficial package %3$s bytes\n\nCommunity code: %4$s\n(Imported LUTs don\'t carry this code, so LUMIX Lab shows no Check Details)\n\nNext in LUMIX Lab:\n  LUT Library → Device → Import LUT → pick %5$s under Downloads</string>
+    <string name="dl_open_lumix">Open LUMIX Lab</string>
+    <string name="dl_open_other">Open with another app</string>
+    <string name="dl_lumix_missing">Cannot launch LUMIX Lab</string>
+    <string name="dl_no_app">No app can open .cube — import it in LUMIX Lab using the path above</string>
+    <string name="dl_not_in_lib">This LUT isn\'t in the local library</string>
+    <string name="dlpage_refresh">Refresh</string>
+    <string name="dlpage_open_dir">Open folder</string>
+    <string name="dlpage_clear">Clear…</string>
+    <string name="dlpage_foot_fmt">Tap a row for details; import / share / delete live under each row.\nFiles are saved in the public Downloads/%1$s/ folder, visible to any file manager.</string>
+    <string name="dlpage_count_fmt">%1$d records</string>
+    <string name="dlpage_missing_fmt">, %1$d files missing</string>
+    <string name="dlpage_row_missing">  ·  ⚠ File missing</string>
+    <string name="dlpage_actions_path_fmt">Location: %1$s</string>
+    <string name="dlpage_actions_lut_fmt"> \nLUT: %1$s</string>
+    <string name="dlpage_path_unknown">(not recorded)</string>
+    <string name="dlpage_open">Open</string>
+    <string name="dlpage_open_other">Open with another app</string>
+    <string name="dlpage_import_lumix">Import to LUMIX Lab</string>
+    <string name="dlpage_import_hint_fmt">LUMIX Lab opened.\nNext: LUT Library → Device → Import LUT → pick the file in Downloads/%1$s/.</string>
+    <string name="dlpage_import_no_lumix_fmt">LUMIX Lab isn\'t installed or has been disabled in Settings.\nManual import: open LUMIX Lab → LUT Library → Device → Import LUT → pick the file in Downloads/%1$s/.</string>
+    <string name="dlpage_share">Share</string>
+    <string name="dlpage_delete_ellipsis">Delete…</string>
+    <string name="dlpage_no_path">This record has no usable path</string>
+    <string name="dlpage_no_opener_fmt">No app can open .cube — use a file manager to open Downloads/%1$s/</string>
+    <string name="dlpage_share_chooser_fmt">Share %1$s</string>
+    <string name="dlpage_share_failed_fmt">Share failed: %1$s</string>
+    <string name="dlpage_delete_title">Delete</string>
+    <string name="dlpage_delete_message_fmt">%1$s\n\nDelete file also removes this .cube from the public Downloads folder — that can\'t be undone (you\'d have to download again).\nTo only remove the row,</string>
+    <string name="dlpage_delete_both">Delete file + record</string>
+    <string name="dlpage_delete_record_only">Record only</string>
+    <string name="dlpage_deleted_both">File and record deleted</string>
+    <string name="dlpage_deleted_record_only">Record removed, file kept</string>
+    <string name="dlpage_delete_file_failed">File couldn\'t be deleted (may not belong to this app); record removed</string>
+    <string name="dlpage_clear_title">Clear</string>
+    <string name="dlpage_clear_message_fmt">%1$d records.\n\nRecords only: the list is cleared, all .cube files are kept.\nDelete files too: removes these .cube files from the public Downloads folder as well.</string>
+    <string name="dlpage_clear_both">Delete files too</string>
+    <string name="dlpage_clear_records">Records only</string>
+    <string name="dlpage_cleared_with_files_fmt">Records cleared, %1$d files deleted</string>
+    <string name="dlpage_cleared_keep_files">Records cleared, files kept</string>
+    <string name="dlpage_already_empty">No records</string>
+    <string name="dlpage_no_file_manager_fmt">No file manager can open this folder directly.\nPath: Downloads/%1$s/</string>
+    <string name="dlpage_pinned_fmt">, %1$d pinned</string>
+    <string name="dlpage_no_style">No style info</string>
+    <string name="dlpage_pinned_on">Pinned to top</string>
+    <string name="dlpage_pinned_off">Unpinned</string>
+    <string name="dlpage_clear_message_pinned_fmt">%1$d records, %2$d pinned.\n\nKeep pinned: the %2$d pinned rows and their .cube files stay, the other %3$d are cleared (files deleted).\nClear all records: the list is emptied, all .cube files stay in the Downloads folder.</string>
+    <string name="dlpage_clear_keep_pinned">Keep pinned only</string>
+    <string name="dlpage_clear_all_records">Clear all records</string>
+    <string name="dlpage_detail_unavailable">This record has no linked LUT code, so details aren\'t available</string>
+    <string name="dlpage_detail_hint_pair">← Drag the handle to compare Original / LUT →　Samples provided officially</string>
+    <string name="dlpage_detail_hint_after">Official sample after applying (no original available to compare)</string>
+    <string name="detail_badge_before">Original</string>
+    <string name="detail_badge_after">Result</string>
+    <string name="detail_before_pending">Loading original…</string>
+    <string name="common_never_synced">Never synced</string>
+    <string name="search_hint">Search title / creator / description</string>
+    <string name="search_action">Search</string>
+    <string name="search_no_suggest_fmt">No LUT matches \"%1$s\".</string>
+    <string name="search_still_search_fmt">Search \"%1$s\" anyway</string>
+    <string name="search_suggest">Suggestions</string>
+    <string name="search_all_results_fmt">Search \"%1$s\" for all results</string>
+    <string name="search_history">Search history</string>
+    <string name="search_history_clear">Clear</string>
+    <string name="search_history_tip">Long-press to delete one</string>
+    <string name="search_hot">Trending</string>
+    <string name="search_hot_note">Ranked by real download counts in the local library; the top 12 names become the hot words.</string>
+    <string name="search_empty_lib">Local library is empty — go back and run Preload all first.</string>
+    <string name="search_running">Searching…</string>
+    <string name="search_not_found_fmt">\"%1$s\" not found.</string>
+    <string name="search_try_shorter">Try a shorter keyword (initials work);\nor browse all 199 by style / country on the Filter tab.</string>
+    <string name="search_total_fmt">%1$d matches</string>
+    <string name="search_group_title_creator">Title / creator matches</string>
+    <string name="search_group_desc">In description</string>
+    <string name="filter_title">Filter</string>
+    <string name="filter_reset">Reset</string>
+    <string name="filter_confirm">Apply</string>
+    <string name="filter_group_genre">Genre</string>
+    <string name="filter_group_style">Photo Style</string>
+    <string name="filter_group_country">Country</string>
+    <string name="filter_group_sort">Sort</string>
+    <string name="filter_genre_movie">Video</string>
+    <string name="filter_genre_still">Photo</string>
+    <string name="filter_sort_downloads">Downloads</string>
+    <string name="filter_sort_title">Name</string>
+    <string name="filter_need_enrich_fmt">No %1$s data locally — go back and tap Fill in Styles.</string>
+    <string name="filter_ok_all_fmt">All %1$d</string>
+    <string name="filter_ok_applied_fmt">Apply (%1$d)</string>
+    <string name="settings_sync_section">Auto-update local LUT library</string>
+    <string name="settings_entry_sync">Auto-update</string>
+    <string name="settings_row_sync_fmt">%1$s · last synced %2$s</string>
+    <string name="settings_row_cache_fmt">%1$d cached · %2$d MB</string>
+    <string name="settings_row_cache_off">Off (writes nothing)</string>
+    <string name="settings_row_haptic_on_fmt">On · strength %1$s</string>
+    <string name="settings_row_haptic_off">Off</string>
+    <string name="settings_row_look_follow_fmt">System · now %1$s</string>
+    <string name="settings_footer_fmt">%1$s %2$s · Data from the official LUMIX Lab API</string>
+    <string name="settings_sync_desc">At the chosen interval, pulls the catalog once in the background on launch (new LUTs + latest download counts) without blocking the UI.\nNote: list only — it won\'t re-fill every style/sample.</string>
+    <string name="settings_sync_state_fmt">Last synced: %1$s　·　%2$d local</string>
+    <string name="settings_sync_now">Update now</string>
+    <string name="settings_cache_section">Offline sample cache</string>
+    <string name="settings_cache_desc_fmt">The official API provides two samples per LUT (original + applied), which is what the swipe comparison uses.\nOff by default: viewing needs a network. When on, samples are stored locally so you can compare offline.\nCost: about %1$d MB (in the app cache; the system may reclaim it).</string>
+    <string name="settings_cache_switch">Cache official samples locally</string>
+    <string name="settings_cache_state_fmt">%1$d cached, %2$d MB%3$s</string>
+    <string name="settings_cache_off_suffix">　(off, writes nothing)</string>
+    <string name="settings_cache_all">Cache all samples</string>
+    <string name="settings_cache_clear">Clear cache</string>
+    <string name="settings_cache_cleared">Cleared</string>
+    <string name="settings_haptic_section">Haptics</string>
+    <string name="settings_haptic_desc">A light tick when switching tabs, tapping segmented controls, expanding/collapsing, long-pressing to delete, or dragging the comparison handle.\nStrength affects this app only; turning the switch off disables vibration entirely.</string>
+    <string name="settings_haptic_switch">Enable haptics</string>
+    <string name="settings_haptic_state_on_fmt">Now: On · strength %1$s</string>
+    <string name="settings_haptic_state_off">Now: Off (no vibration at all)</string>
+    <string name="settings_look_section">Appearance</string>
+    <string name="settings_look_desc">Follows the system by default. Choosing Light / Dark overrides the system setting for this app only, and doesn\'t follow scheduled or sunset rules.</string>
+    <string name="settings_look_unsupported_fmt">This Android version (%1$s) can\'t set light/dark per app, so appearance follows the system.</string>
+    <string name="settings_look_state_follow_fmt">Now: System · currently %1$s</string>
+    <string name="settings_look_state_fixed_fmt">Now: %1$s (this app only)</string>
+    <string name="settings_foot">The server catalog holds 199 entries; the local library is the full set.\nSearch and filtering are pure local SQL (the server has no full-text search and no sorting).</string>
+    <string name="settings_syncing">Updating catalog…</string>
+    <string name="settings_sync_throttled_fmt">Rate limited, retry %1$d in %2$ds…</string>
+    <string name="settings_sync_done_fmt">Synced %1$d entries (%2$d local)</string>
+    <string name="settings_sync_failed_fmt">Update failed: %1$s</string>
+    <string name="settings_cache_need_switch">Turn on the switch above first</string>
+    <string name="settings_cache_empty_lib">Local library is empty — run Preload all first</string>
+    <string name="settings_cache_running">Caching samples…</string>
+    <string name="settings_cache_done_all">All samples cached, comparison works offline</string>
+    <string name="settings_cache_done_partial_fmt">Done, %1$d couldn\'t be fetched (network or server issue)</string>
+    <string-array name="settings_freq_labels">
+        <item>Off</item>
+        <item>Every 1 day</item>
+        <item>Every 3 days</item>
+        <item>Every 7 days</item>
+        <item>Every 14 days</item>
+        <item>Every 30 days</item>
+    </string-array>
+    <string-array name="settings_haptic_levels">
+        <item>Light</item>
+        <item>Medium</item>
+        <item>Strong</item>
+    </string-array>
+    <string-array name="settings_look_labels">
+        <item>System</item>
+        <item>Light</item>
+        <item>Dark</item>
+    </string-array>
+</resources>
