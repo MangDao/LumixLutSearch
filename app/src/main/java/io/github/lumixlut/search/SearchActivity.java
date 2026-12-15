@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * 搜索页。
@@ -63,8 +64,21 @@ public class SearchActivity extends Activity {
     private LinearLayout body;
     private ScrollView scroll;
 
-    /** 当前输入（用于结果被点开后再回来时恢复）。 */
-    private String query = "";
+    // Only the main thread reads or changes the active request.
+    private long requestVersion;
+    private Future<?> pendingQuery;
+
+    private long supersedeQuery() {
+        if (pendingQuery != null) {
+            pendingQuery.cancel(false);
+            pendingQuery = null;
+        }
+        return ++requestVersion;
+    }
+
+    private boolean isCurrentQuery(long version) {
+        return version == requestVersion && !isFinishing() && !isDestroyed();
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -73,7 +87,8 @@ public class SearchActivity extends Activity {
         store = new Store(this);
         setContentView(buildUi());
         showIdle();
-        input.postDelayed(() -> {
+        ui.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
             input.requestFocus();
             InputMethodManager im = (InputMethodManager)
                     getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -83,8 +98,10 @@ public class SearchActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+        supersedeQuery();
+        ui.removeCallbacksAndMessages(null);
         pool.shutdownNow();
+        super.onDestroy();
     }
 
     private int dp(float v) { return Ui.dp(this, v); }
@@ -122,7 +139,7 @@ public class SearchActivity extends Activity {
         // 清空叉被胶囊高度卡着，触控只能给到 40dp —— 比独立按钮小一号，
         // 但它在输入框里，拇指本来就在附近，是折中而不是疏忽。
         View clear = Ui.iconButton(this, R.drawable.ic_close, 16f, Ui.TEXT_WEAK, 40f,
-                getString(R.string.cd_clear), () -> { input.setText(""); showIdle(); });
+                getString(R.string.cd_clear), () -> input.setText(""));
         box.addView(clear, Ui.lpWrap());
 
         LinearLayout.LayoutParams bp = Ui.lpWeight(1f);
@@ -181,12 +198,11 @@ public class SearchActivity extends Activity {
      * 而且打字快时会堆一堆无用请求。要图的话点进去看详情或结果页。
      */
     private void showSuggest(final String q) {
-        // SQLite 查 199 行是微秒级，这里不用防抖；但查询仍放后台线程
-        pool.execute(() -> {
+        long version = supersedeQuery();
+        pendingQuery = pool.submit(() -> {
             final List<Lut> hits = store.suggest(q, SUGGEST_MAX);
             ui.post(() -> {
-                // 期间用户可能又改了输入，过期结果直接丢
-                if (!q.equals(input.getText().toString().trim())) return;
+                if (!isCurrentQuery(version)) return;
 
                 body.removeAllViews();
 
@@ -242,7 +258,7 @@ public class SearchActivity extends Activity {
         r.addView(col, Ui.lpWeight(1f));
 
         r.addView(Ui.stat(this, R.drawable.ic_download,
-                Ui.compact(l.downloads), 11f, Ui.ACCENT, true), Ui.lpWrap());
+                Ui.compact(this, l.downloads), 11f, Ui.ACCENT, true), Ui.lpWrap());
 
         LinearLayout.LayoutParams lp = Ui.lpMatch();
         lp.bottomMargin = dp(8);
@@ -261,7 +277,7 @@ public class SearchActivity extends Activity {
     // ============================================================ 空态
 
     private void showIdle() {
-        query = "";
+        supersedeQuery();
         body.removeAllViews();
 
         List<String> hist = Prefs.history(this);
@@ -312,8 +328,9 @@ public class SearchActivity extends Activity {
                 if (label.length() > 14) label = label.substring(0, 14) + "…";
                 TextView c = Ui.chip(this, label, false);
                 c.setOnClickListener(v -> {
-                    input.setText(l.title);
-                    doSearch(l.title);
+                    String keyword = l.title.isEmpty() ? l.code : l.title;
+                    input.setText(keyword);
+                    doSearch(keyword);
                 });
                 cur.addView(c, chipLp());
             }
@@ -335,7 +352,7 @@ public class SearchActivity extends Activity {
     private void doSearch(String kw) {
         final String q = kw == null ? "" : kw.trim();
         if (q.isEmpty()) { showIdle(); return; }
-        query = q;
+        long version = supersedeQuery();
         Prefs.pushHistory(this, q);
 
         // 收起键盘，让结果能看全
@@ -346,12 +363,14 @@ public class SearchActivity extends Activity {
         body.removeAllViews();
         body.addView(Ui.sub(this, getString(R.string.search_running)));
 
-        pool.execute(() -> {
+        pendingQuery = pool.submit(() -> {
             Store.Filter f = new Store.Filter();
             f.keyword = q;
             f.limit = PER_GROUP;
             final Store.Grouped g = store.searchGrouped(f, PER_GROUP);
-            ui.post(() -> render(q, g));
+            ui.post(() -> {
+                if (isCurrentQuery(version)) render(q, g);
+            });
         });
     }
 
@@ -366,7 +385,7 @@ public class SearchActivity extends Activity {
             return;
         }
 
-        TextView sum = Ui.sub(this, getString(R.string.search_total_fmt, g.total()));
+        TextView sum = Ui.sub(this, getString(R.string.search_total_fmt, g.total(), PER_GROUP));
         sum.setPadding(0, 0, 0, dp(6));
         body.addView(sum);
 

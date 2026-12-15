@@ -59,15 +59,7 @@ public final class FilterSheet {
         Ui.init(c);
 
         // 在副本上改，取消就什么都不影响
-        final Store.Filter draft = new Store.Filter();
-        draft.keyword = current.keyword;
-        draft.genres.addAll(current.genres);
-        draft.styles.addAll(current.styles);
-        draft.countries.addAll(current.countries);
-        draft.creator = current.creator;
-        draft.enrichedOnly = current.enrichedOnly;
-        draft.sort = current.sort;
-        draft.limit = current.limit;
+        final Store.Filter draft = current.copy();
 
         final Dialog dlg = new Dialog(act);
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -187,11 +179,7 @@ public final class FilterSheet {
         final TextView btnOk = Ui.primaryBtn(c, c.getString(R.string.filter_confirm));
 
         btnReset.setOnClickListener(v -> {
-            draft.genres.clear();
-            draft.styles.clear();
-            draft.countries.clear();
-            draft.creator = null;
-            sortSel[0] = Store.SORT_DOWNLOADS;
+            draft.reset(showGenres, showSort);
             dlg.dismiss();
             cb.apply(draft);
         });
@@ -210,7 +198,7 @@ public final class FilterSheet {
 
         // 确定按钮上显示当前选了几项
         refresh[0] = () -> {
-            int n = draft.genres.size() + draft.styles.size() + draft.countries.size();
+            int n = draft.activeCount() + (draft.creator.isEmpty() ? 0 : 1);
             btnOk.setText(n == 0
                     ? c.getString(R.string.filter_ok_all_fmt, totalAll)
                     : c.getString(R.string.filter_ok_applied_fmt, n));

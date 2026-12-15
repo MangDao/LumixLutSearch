@@ -50,14 +50,6 @@ public final class Prefs {
     // ---------------------------------------------------------- 自动更新
 
     /**
-     * 上次抓详情用的接口语言。语言一变（比如系统语言从英文切成中文），
-     * 已缓存的简介还是旧语言的，必须整体重抓 —— 见 MainActivity 的 doPreload。
-     */
-    public static String detailLang(Context c) {
-        return sp(c).getString("detail_lang", "");
-    }
-
-    /**
      * 是否已经成功拉过一次官方目录。
      *
      * 用来判断「是不是第一次用」—— 不能看本地库条数，因为库里恒有 3 条
@@ -65,10 +57,6 @@ public final class Prefs {
      */
     public static boolean hasCatalog(Context c) {
         return sp(c).getLong(K_LAST, 0L) > 0;
-    }
-
-    public static void setDetailLang(Context c, String lang) {
-        sp(c).edit().putString("detail_lang", lang).apply();
     }
 
     public static String freq(Context c) {

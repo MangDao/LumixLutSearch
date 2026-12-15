@@ -80,13 +80,13 @@ public class Lut {
     static String deriveCountry(String creatorCode, String[] countryHint) {
         if (countryHint != null && countryHint.length > 0
                 && countryHint[0] != null && !countryHint[0].isEmpty()) {
-            return countryHint[0].toUpperCase();
+            return countryHint[0].toUpperCase(java.util.Locale.ROOT);
         }
         if (creatorCode == null || creatorCode.isEmpty()) return "";
         String[] parts = creatorCode.split("_");
         if (parts.length >= 2) {
             String tail = parts[parts.length - 1];
-            if (tail.length() == 2 || tail.length() == 3) return tail.toUpperCase();
+            if (tail.length() == 2 || tail.length() == 3) return tail.toUpperCase(java.util.Locale.ROOT);
         }
         return "";
     }

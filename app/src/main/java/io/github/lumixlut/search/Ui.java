@@ -565,10 +565,53 @@ public final class Ui {
     }
 
     /** 下载量的紧凑写法：12.3万 / 1.2万 / 9,876。 */
-    public static String compact(int n) {
-        if (n >= 100000) return String.format(java.util.Locale.getDefault(), "%.1f万", n / 10000.0);
-        if (n >= 10000) return String.format(java.util.Locale.getDefault(), "%.1f万", n / 10000.0);
-        return num(n);
+    public static String compact(Context context, int n) {
+        String tag = context.getResources().getConfiguration().getLocales().get(0).toLanguageTag();
+        return compactForLanguage(tag, n);
+    }
+
+    static String compactForLanguage(String lang, int n) {
+        boolean zhTw = lang != null && (lang.startsWith("zh-TW") || lang.startsWith("zh-Hant"));
+        boolean zh = lang != null && lang.startsWith("zh");
+        boolean ja = lang != null && lang.startsWith("ja");
+        boolean cjk = zh || ja;
+        long abs = Math.abs((long) n);
+        if (abs < 10000) {
+            return java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(n);
+        }
+        if (cjk) {
+            if (abs < 99999500L) {
+                double v = n / 10000.0;
+                String unit = zhTw ? "萬" : "万";
+                return trim1(v) + unit;
+            }
+            double v = n / 100000000.0;
+            String unit = zhTw || ja ? "億" : "亿";
+            return trim1(v) + unit;
+        }
+        if (abs < 1000000L) {
+            double v = n / 1000.0;
+            if (abs < 999950L) {
+                return trim1(v) + "K";
+            }
+            return trim1(n / 1000000.0) + "M";
+        }
+        if (abs < 1000000000L) {
+            double v = n / 1000000.0;
+            if (abs < 999950000L) {
+                return trim1(v) + "M";
+            }
+            return trim1(n / 1000000000.0) + "B";
+        }
+        return trim1(n / 1000000000.0) + "B";
+    }
+
+    private static String trim1(double v) {
+        double r = Math.round(v * 10.0) / 10.0;
+        if (r == Math.rint(r)) {
+            return Long.toString((long) r);
+        }
+        return String.format(java.util.Locale.US, "%.1f", r);
     }
 
     // ------------------------------------------------------------ 动效

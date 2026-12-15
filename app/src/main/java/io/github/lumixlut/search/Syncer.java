@@ -1,7 +1,11 @@
 package io.github.lumixlut.search;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 目录同步。
@@ -33,6 +37,8 @@ public final class Syncer {
     /** 题材字典：community/genres 实测就这两个。 */
     private static final String[] GENRES = {"movie", "still"};
 
+    private static final AtomicBoolean SYNCING = new AtomicBoolean();
+
     private Syncer() {}
 
     public interface Step {
@@ -49,34 +55,45 @@ public final class Syncer {
      */
     public static int syncCatalog(Store store, Api.Progress p, Step step)
             throws IOException {
-        int got = 0;
-        for (String g : GENRES) {
-            got += syncGenre(store, p, step, g, got);
+        if (!SYNCING.compareAndSet(false, true)) {
+            throw new IOException("Catalog sync already in progress");
         }
-        if (got == 0) {
-            got = syncGenre(store, p, step, null, 0);
+        try {
+            // Complete network I/O before starting Store's single write transaction.
+            LinkedHashMap<String, Lut> pending = new LinkedHashMap<>();
+            String lang = Api.lang();
+            for (String genre : GENRES) {
+                fetchGenre(pending, lang, genre, p, step);
+            }
+            if (pending.isEmpty()) fetchGenre(pending, lang, null, p, step);
+            if (pending.isEmpty()) throw new IOException("Empty LUT catalog");
+            if (!lang.equals(Api.lang())) throw new IOException("Language changed during sync");
+            store.upsertList(new ArrayList<>(pending.values()));
+            return pending.size();
+        } finally {
+            SYNCING.set(false);
         }
-        return got;
     }
 
-    /**
-     * 拉一个题材（genre 为 null 表示不限题材）的全部页。
-     *
-     * @param already 前面几个题材已经拉到的条数，仅用于进度回调
-     * @return 这个题材拉到的条数
-     */
-    private static int syncGenre(Store store, Api.Progress p, Step step,
-                                 String genre, int already) throws IOException {
-        int got = 0;
-        for (int i = 0; i < MAX_PAGES; i++) {
-            int off = i * PAGE;
-            List<Lut> page = Api.filter(Api.lang(), PAGE, off, genre, null, null, p);
-            if (page.isEmpty()) break;
-            store.upsertList(page);
-            got += page.size();
-            if (step != null) step.onPage(already + got, already + got + page.size());
-            if (page.size() < PAGE) break;      // 不足一页 = 这个题材到底了
+    private static void fetchGenre(LinkedHashMap<String, Lut> pending, String lang, String genre,
+                                   Api.Progress p, Step step) throws IOException {
+        HashSet<String> seen = new HashSet<>();
+        for (int i = 0; i <= MAX_PAGES; i++) {
+            if (!lang.equals(Api.lang())) throw new IOException("Language changed during sync");
+            List<Lut> page = Api.filter(lang, PAGE, i * PAGE, genre, null, null, p);
+            if (page.isEmpty()) return;
+            // A final empty probe distinguishes an exact multiple from truncation.
+            if (i == MAX_PAGES) throw new IOException("LUT catalog exceeds page limit");
+            if (page.size() > PAGE) throw new IOException("Oversized LUT catalog page");
+            for (Lut item : page) {
+                // An overlap within one paginated feed may hide a skipped row.
+                if (!seen.add(item.code)) throw new IOException("Duplicate LUT in catalog page sequence");
+                // Across feeds retain the existing last-genre precedence, count the code once.
+                Lut previous = pending.put(item.code, item);
+                if (previous != null) item.downloads = Math.max(previous.downloads, item.downloads);
+            }
+            if (step != null) step.onPage(pending.size(), pending.size() + page.size());
+            if (page.size() < PAGE) return;
         }
-        return got;
     }
 }

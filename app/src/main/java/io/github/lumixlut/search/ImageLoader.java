@@ -84,7 +84,7 @@ public class ImageLoader {
     public static int diskCount() {
         File d = diskDir();
         if (d == null || !d.exists()) return 0;
-        String[] ls = d.list();
+        String[] ls = d.list((dir, name) -> name.endsWith(".img"));
         return ls == null ? 0 : ls.length;
     }
 
@@ -93,7 +93,7 @@ public class ImageLoader {
         if (d == null || !d.exists()) return 0L;
         long n = 0;
         File[] fs = d.listFiles();
-        if (fs != null) for (File f : fs) n += f.length();
+        if (fs != null) for (File f : fs) if (f.getName().endsWith(".img")) n += f.length();
         return n;
     }
 
@@ -176,7 +176,7 @@ public class ImageLoader {
     }
     /** 网格用：命中缓存就直接回调（仍在主线程），否则进 3 线程池排队。 */
     public void load(final String path, final Callback cb) {
-        enqueue(path, cb, false);
+        enqueue(path, cb, false, false);
     }
 
     /**
@@ -186,10 +186,37 @@ public class ImageLoader {
      * 详情请求跟着排就要等前面全下完，看起来就是"点开半天不出图"。
      */
     public void loadDetail(final String path, final Callback cb) {
-        enqueue(path, cb, true);
+        enqueue(path, cb, true, false);
     }
 
-    private void enqueue(final String path, final Callback cb, final boolean detail) {
+    /** Worker only. A RAM hit alone does not make the sample available offline. */
+    boolean cacheOnDisk(String path) throws InterruptedException {
+        return cacheOnDisk(path, null);
+    }
+
+    boolean cacheOnDisk(String path, Runnable lateUpdate) throws InterruptedException {
+        if (!diskEnabled()) return false;
+        File file = diskFile(url(path));
+        if (file == null) return false;
+        java.util.concurrent.CompletableFuture<Boolean> result = new java.util.concurrent.CompletableFuture<>();
+        enqueue(path, new Callback() {
+            @Override public void onLoaded(Bitmap bitmap) { result.complete(true); }
+            @Override public void onFailed() { result.complete(false); }
+        }, false, true);
+        try {
+            // Three network attempts, plus scheduling and backoff. Late callbacks are isolated.
+            long timeout = 3L * (CONNECT_TIMEOUT + READ_TIMEOUT) + 6000;
+            return result.get(timeout, java.util.concurrent.TimeUnit.MILLISECONDS) && file.length() > 0;
+        } catch (InterruptedException cancelled) {
+            // The coalesced request can still persist an image after its waiter leaves.
+            if (lateUpdate != null) result.thenRun(lateUpdate);
+            throw cancelled;
+        } catch (java.util.concurrent.TimeoutException | java.util.concurrent.ExecutionException e) {
+            return false;
+        }
+    }
+
+    private void enqueue(final String path, final Callback cb, final boolean detail, boolean diskOnly) {
         // assets/ 前缀走本地：25 周年专题的图打包在 APK 里，没有网络地址。
         // 放在最前面判断，避免被 url() 拼成 https://.../assets/anniv25/a1_card.jpg 去请求。
         if (path != null && path.startsWith("assets/")) {
@@ -203,7 +230,7 @@ public class ImageLoader {
             return;
         }
 
-        Bitmap hit = cache.get(u);
+        Bitmap hit = diskOnly ? null : cache.get(u);
         if (hit != null && !hit.isRecycled()) {
             cb.onLoaded(hit);
             return;
@@ -270,27 +297,32 @@ public class ImageLoader {
 
     /** 真正的下载：磁盘 → 网络（失败重试一次）→ 解码 → 落盘 → 分发。 */
     private void fetchInto(String u) {
-        byte[] data = null;
-        File df = diskEnabled() ? diskFile(u) : null;
-        if (df != null && df.exists() && df.length() > 0) {
-            data = readFile(df);
-            if (data == null) df.delete();      // 半截文件，删了重下
-        }
-        if (data == null) {
-            data = fetchBytes(u);
-            // 建连本身可能被路由到坏路径（实测 0.4s ~ 66s 反复横跳），
-            // 失败就退避重来，最多 3 次；每次都是全新的连接，命中好路径就 1 秒内完成
-            for (int attempt = 1; data == null && attempt <= 2; attempt++) {
-                try { Thread.sleep(300L * attempt); } catch (InterruptedException ignored) { }
-                data = fetchBytes(u);
+        Bitmap bmp = null;
+        try {
+            File df = diskEnabled() ? diskFile(u) : null;
+            if (df != null && df.isFile()) {
+                byte[] cached = readFile(df);
+                if (cached != null) bmp = decode(cached);
+                if (bmp == null) df.delete();
             }
-
-            if (data != null && df != null) writeFile(df, data);
+            if (bmp == null) {
+                byte[] data = fetchBytes(u);
+                for (int attempt = 1; data == null && attempt <= 2; attempt++) {
+                    try {
+                        Thread.sleep(300L * attempt);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                    data = fetchBytes(u);
+                }
+                if (data != null) bmp = decode(data);
+                if (bmp != null && df != null && diskEnabled()) writeFile(df, data);
+            }
+            if (bmp != null) cache.put(u, bmp);
+        } finally {
+            finish(u, bmp);
         }
-
-        Bitmap bmp = data == null ? null : decode(data);
-        if (bmp != null) cache.put(u, bmp);
-        finish(u, bmp);
     }
 
     /** 把结果分发给所有等待者（主线程）。 */
@@ -313,6 +345,7 @@ public class ImageLoader {
     private static byte[] readFile(File f) {
         InputStream in = null;
         try {
+            if (f.length() <= 0 || f.length() > MAX_BYTES) return null;
             in = new java.io.FileInputStream(f);
             ByteArrayOutputStream bos = new ByteArrayOutputStream((int) f.length());
             byte[] buf = new byte[16 * 1024];
@@ -327,15 +360,17 @@ public class ImageLoader {
     }
 
     private static void writeFile(File f, byte[] data) {
-        FileOutputStream out = null;
+        File temp = null;
         try {
-            out = new FileOutputStream(f);
-            out.write(data);
-            out.flush();
-        } catch (Throwable ignored) {
-            // 写盘失败不影响本次显示，只是下次还得联网
+            temp = File.createTempFile("sample-", ".tmp", f.getParentFile());
+            try (FileOutputStream out = new FileOutputStream(temp)) {
+                out.write(data);
+            }
+            if (temp.renameTo(f)) temp = null;
+        } catch (java.io.IOException | SecurityException ignored) {
+            // Display the decoded image even when persistence fails.
         } finally {
-            try { if (out != null) out.close(); } catch (Throwable ignored) {}
+            if (temp != null) temp.delete();
         }
     }
 

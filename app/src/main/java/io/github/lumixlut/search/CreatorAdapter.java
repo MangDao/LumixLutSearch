@@ -110,6 +110,6 @@ public class CreatorAdapter extends BaseAdapter {
         h.rank.setTextColor(pos < 3 ? Ui.RANK_TOP : Ui.RANK_N);
         h.name.setText(k.name.isEmpty() ? k.code : k.name);
         h.count.setText(h.count.getContext().getString(R.string.count_unit_fmt, String.valueOf(k.count)) + " · " + k.code);
-        if (h.downloads != null) h.downloads.setText(Ui.compact(k.downloads));
+        if (h.downloads != null) h.downloads.setText(Ui.compact(ctx, k.downloads));
     }
 }

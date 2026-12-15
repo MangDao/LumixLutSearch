@@ -7,7 +7,6 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.ProgressDialog;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -63,8 +62,6 @@ public class MainActivity extends Activity {
     }
 
 
-    private static final String PREF = "firstrun";
-    private static final String KEY_PRELOADED = "preloaded";
 
     private static final int TAB_DISCOVER = 0;
     private static final int TAB_RANK = 1;
@@ -147,12 +144,8 @@ public class MainActivity extends Activity {
         ImageLoader.init(this);
         setContentView(buildRoot());
 
-        SharedPreferences sp = getSharedPreferences(PREF, MODE_PRIVATE);
-        // 判断「第一次用」不能看 store.count() —— 库里恒有 3 条 25 周年专题
-        // （Db.onCreate 里 seedAnniv 先写入），所以 count() 永远不为 0，
-        // 引导页从此再也不弹（2026-12-08 实机发现）。
-        // 改看「预载过没有」这一个标记就够了。
-        if (!sp.getBoolean(KEY_PRELOADED, false) && !Prefs.hasCatalog(this)) {
+        // Seeded anniversary entries exist before the first successful catalog sync.
+        if (!Prefs.hasCatalog(this)) {
             showFirstRun();
         } else {
             // 不清空 rebuiltForLang —— buildDiscover 里还要用它决定分帧还是同步。
@@ -327,7 +320,12 @@ public class MainActivity extends Activity {
      * 点首页的「视频 / 照片 / 全部」正好走到这条路径，必崩。
      * 先把列表补到够长，再置空。
      */
+    // UI thread only. Delayed skeletons and results share the same request version.
+    private long rankVersion, filterVersion;
+
     private void dropTab(int idx) {
+        if (idx == TAB_RANK) rankVersion++;
+        if (idx == TAB_FILTER) filterVersion++;
         while (tabViews.size() <= idx) tabViews.add(null);
         tabViews.set(idx, null);
     }
@@ -343,6 +341,8 @@ public class MainActivity extends Activity {
      *                 再淡入一次等于把「变了几个字」演成「页面重新加载」。
      */
     private void showTab(int idx, boolean skipAnim) {
+        rankVersion++;
+        filterVersion++;
         tab = idx;
         while (tabViews.size() <= idx) tabViews.add(null);
 
@@ -750,7 +750,7 @@ public class MainActivity extends Activity {
         card.addView(m, Ui.lpMatch());
 
         LinearLayout d = Ui.stat(this, R.drawable.ic_download,
-                Ui.compact(l.downloads), 10.5f, Ui.ACCENT, true);
+                Ui.compact(this, l.downloads), 10.5f, Ui.ACCENT, true);
         TextView dlText = Ui.statLabel(d);
         if (dlText != null) dlText.setTypeface(Ui.medium());
         card.addView(d, Ui.lpMatch());
@@ -787,6 +787,7 @@ public class MainActivity extends Activity {
     private int rankBoard = BOARD_LUT;
     private String rankGenre = "";
     /** 从作者榜点某位作者后，LUT 榜只看这个人；空串 = 不限。 */
+    private static final int LUT_LIMIT = 200, CREATOR_LIMIT = 50;
     private String rankCreator = "";
     /** 作者胶囊上显示的名字（清除时一起清掉）。 */
     private String rankCreatorLabel = "";
@@ -957,11 +958,11 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         if (rankBoard == BOARD_LUT) {
             sb.append(empty ? getString(R.string.rank_hit_none)
-                    : getString(R.string.rank_hit_fmt, rankData.size()))
+                    : getString(R.string.rank_hit_fmt, rankData.size(), LUT_LIMIT))
                     .append(getString(R.string.rank_note_lut));
         } else {
             sb.append(empty ? getString(R.string.rank_hit_none)
-                    : getString(R.string.rank_creators_fmt, creatorData.size()))
+                    : getString(R.string.rank_creators_fmt, creatorData.size(), CREATOR_LIMIT))
                     .append(getString(R.string.rank_note_creator));
         }
         if (!filter.styles.isEmpty()) {
@@ -988,14 +989,12 @@ public class MainActivity extends Activity {
         cur.styles.addAll(filter.styles);
         cur.countries.addAll(filter.countries);
         if (!rankGenre.isEmpty()) cur.genres.add(rankGenre);
+        if (rankBoard == BOARD_LUT) cur.creator = rankCreator;
         FilterSheet.show(this, store, cur, false, false, f -> {
             filter.styles.clear();
             filter.styles.addAll(f.styles);
             filter.countries.clear();
             filter.countries.addAll(f.countries);
-            // 弹层里也能改题材：单选就同步到分段控件，多选/清空一律当「全部」
-            rankGenre = (f.genres.size() == 1) ? f.genres.get(0) : "";
-            paintRankGenres();
             loadRank();
         });
     }
@@ -1016,7 +1015,9 @@ public class MainActivity extends Activity {
         if (board == BOARD_LUT && !rankCreator.isEmpty()) f.creator = rankCreator;
 
         // 本地查询实测 9ms —— 直接显示骨架会闪一下，所以只在慢到值得等的时候才露出来
+        final long version = ++rankVersion;
         final Runnable showSkeleton = () -> {
+            if (activityClosed || version != rankVersion) return;
             if (rankSkeleton != null) {
                 // 列表和骨架都吃 weight=1，不藏起来就各占一半（实测骨架被挤到下半屏）
                 rankList.setVisibility(View.GONE);
@@ -1026,9 +1027,10 @@ public class MainActivity extends Activity {
         ui.postDelayed(showSkeleton, SKELETON_DELAY_MS);
         pool.execute(() -> {
             if (board == BOARD_CREATOR) {
-                final List<Store.Creator> r = store.topCreators(50, 1, f);
-                ui.post(() -> {
+                final List<Store.Creator> r = store.topCreators(CREATOR_LIMIT, 1, f);
+                postActive(() -> {
                     ui.removeCallbacks(showSkeleton);
+                    if (activityClosed || version != rankVersion) return;
                     if (rankSkeleton != null) rankSkeleton.setVisibility(View.GONE);
                     creatorData.clear();
                     creatorData.addAll(r);
@@ -1037,9 +1039,10 @@ public class MainActivity extends Activity {
                     applyRankState(r.isEmpty());
                 });
             } else {
-                final List<Lut> r = store.rankingBy(200, f);
-                ui.post(() -> {
+                final List<Lut> r = store.rankingBy(LUT_LIMIT, f);
+                postActive(() -> {
                     ui.removeCallbacks(showSkeleton);
+                    if (activityClosed || version != rankVersion) return;
                     if (rankSkeleton != null) rankSkeleton.setVisibility(View.GONE);
                     rankData.clear();
                     rankData.addAll(r);
@@ -1148,8 +1151,10 @@ public class MainActivity extends Activity {
 
     private void runFilterQuery() {
         if (browseAdapter == null) return;
-        final Store.Filter f = filter;
+        final Store.Filter f = filter.copy();
+        final long version = ++filterVersion;
         final Runnable showSkeleton = () -> {
+            if (activityClosed || version != filterVersion) return;
             if (browseSkeleton != null) {
                 browseList.setVisibility(View.GONE);
                 browseSkeleton.setVisibility(View.VISIBLE);
@@ -1158,8 +1163,9 @@ public class MainActivity extends Activity {
         ui.postDelayed(showSkeleton, SKELETON_DELAY_MS);
         pool.execute(() -> {
             final List<Lut> r = store.query(f);
-            ui.post(() -> {
+            postActive(() -> {
                 ui.removeCallbacks(showSkeleton);
+                if (activityClosed || version != filterVersion) return;
                 if (browseSkeleton != null) browseSkeleton.setVisibility(View.GONE);
                 shown.clear();
                 shown.addAll(r);
@@ -1193,7 +1199,7 @@ public class MainActivity extends Activity {
                 }
                 filterSummary.setText(sb.toString());
                 if (filterSharedHint != null) {
-                    filterSharedHint.setVisibility(filter.activeCount() > 0
+                    filterSharedHint.setVisibility(f.activeCount() > 0
                             ? View.VISIBLE : View.GONE);
                 }
             });
@@ -1499,7 +1505,8 @@ public class MainActivity extends Activity {
                 Api.Progress p = (attempt, waitMs, cause) -> { };
                 int n = Syncer.syncCatalog(store, p, null);
                 Prefs.markSynced(this);
-                ui.post(() -> {
+                postActive(() -> {
+                    if (activityClosed) return;
                     if (n > 0) toast(getString(R.string.sync_auto_done_fmt, n));
                     // 首页显示的数字要跟着更新
                     dropTab(TAB_DISCOVER);
@@ -1511,43 +1518,72 @@ public class MainActivity extends Activity {
         });
     }
 
+    private volatile boolean activityClosed;
+
+    private void postActive(Runnable action) {
+        if (activityClosed) return;
+        ui.post(() -> {
+            if (!activityClosed && !isFinishing() && !isDestroyed()) action.run();
+        });
+    }
+
+    private volatile ProgressDialog syncDialog;
+    private java.util.concurrent.Future<?> syncWork;
+
+    private DetailBatch loadDetails(ProgressDialog pd, Api.Progress retry, String lang,
+                                    List<String> codes, int label, boolean barVisible) {
+        return DetailBatch.run(store, codes, lang, retry, () -> activityClosed || syncDialog != pd || Thread.currentThread().isInterrupted(),
+                (index, total) ->
+                postActive(() -> {
+                    if (activityClosed || !pd.isShowing()) return;
+                    pd.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
+                    pd.setMessage(getString(label, index + 1, total));
+                    if (barVisible) setBar(index, total);
+                }));
+    }
+
+    private String detailSummary(String message, DetailBatch result) {
+        if (result.remaining == 0) return message;
+        return message + "\n" + getString(R.string.details_pending_fmt, result.remaining);
+    }
+
     private void manualSync() {
         final ProgressDialog pd = busy(getString(R.string.sync_catalog_busy),
                 getString(R.string.sync_fetching));
-        pool.execute(() -> {
+        startSync(pd, () -> {
             try {
                 Api.Progress p = mkProgress(pd);
                 final int n = Syncer.syncCatalog(store, p, null);
                 Prefs.markSynced(this);
-                // 语言换过（例：英文 → 中文）时，顺手把详情也补一遍，否则简介还是旧语言。
-                // 只在"语言变了"时做，平时点一次仍只是刷目录。
-                final boolean langChanged = !Api.lang().equals(Prefs.detailLang(this));
-                if (langChanged) {
-                    java.util.List<String> todo = store.allCodes();
-                    for (int i = 0; i < todo.size(); i++) {
-                        final int idx = i;
-                        final int total = todo.size();
-                        if (i % 5 == 0) {
-                            ui.post(() -> pd.setMessage(getString(R.string.preload_enrich_step_fmt, idx + 1, total)));
-                        }
-                        try {
-                            Lut d = Api.detail(todo.get(i), Api.lang(), p);
-                            if (d != null && !d.code.isEmpty()) store.upsertDetail(d);
-                        } catch (Exception ignored) { }
-                    }
-                    Prefs.setDetailLang(this, Api.lang());
-                }
-                ui.post(() -> {
+                String lang = Api.lang();
+                DetailBatch result = loadDetails(pd, p, lang, store.pendingDetails(lang, false),
+                        R.string.preload_enrich_step_fmt, false);
+                postActive(() -> {
+                    if (syncDialog != pd || !pd.isShowing()) return;
                     pd.dismiss();
-                    toast(getString(R.string.sync_done_fmt, n));
-                    dropTab(TAB_DISCOVER);
-                    dropTab(TAB_MINE);
-                    showTab(tab);
+                    toast(detailSummary(getString(R.string.sync_done_fmt, n), result));
+                    refreshCatalogTabs();
                 });
             } catch (Exception e) {
-                ui.post(() -> { pd.dismiss();
-                    toast(getString(R.string.sync_failed_fmt, String.valueOf(e.getMessage()))); });
+                syncError(pd, e);
             }
+        });
+    }
+
+    private void refreshCatalogTabs() {
+        dropTab(TAB_DISCOVER);
+        dropTab(TAB_RANK);
+        dropTab(TAB_FILTER);
+        dropTab(TAB_MINE);
+        showTab(tab);
+    }
+
+    private void syncError(ProgressDialog pd, Exception e) {
+        postActive(() -> {
+            if (syncDialog != pd || !pd.isShowing()) return;
+            pd.dismiss();
+            hideBar();
+            toast(getString(R.string.sync_failed_fmt, String.valueOf(e.getMessage())));
         });
     }
 
@@ -1565,60 +1601,35 @@ public class MainActivity extends Activity {
         final ProgressDialog pd = busy(getString(full
                 ? R.string.preload_running : R.string.sync_catalog_running),
                 getString(R.string.busy_preparing));
-        SharedPreferences sp = getSharedPreferences(PREF, MODE_PRIVATE);
-        sp.edit().putBoolean(KEY_PRELOADED, true).apply();
 
-        pool.execute(() -> {
+        startSync(pd, () -> {
             try {
                 Api.Progress p = mkProgress(pd);
-                ui.post(() -> pd.setMessage(getString(R.string.preload_fetch_catalog)));
+                postActive(() -> pd.setMessage(getString(R.string.preload_fetch_catalog)));
                 final int got = Syncer.syncCatalog(store, p, null);
                 Prefs.markSynced(this);
 
-                int done = 0;
-                final boolean langChanged = !Api.lang().equals(Prefs.detailLang(this));
-                if (full || langChanged) {
-                    List<String> todo = store.pendingEnrich(Integer.MAX_VALUE);
-                    // 语言一变（例：英文 → 中文），已缓存的简介还是旧语言；pendingEnrich 看不出这点，
-                    // 所以直接把全部 code 排进待办，抓完再把语言记下来。
-                    if (langChanged) {
-                        todo = store.allCodes();
-                    }
-                    final int total = todo.size();
-                    for (int i = 0; i < total; i++) {
-                        final int idx = i;
-                        if (i % 5 == 0) {
-                            ui.post(() -> {
-                                pd.setMessage(getString(R.string.preload_enrich_step_fmt, idx + 1, total));
-                                setBar(idx, total);
-                            });
-                        }
-                        try {
-                            Lut d = Api.detail(todo.get(i), Api.lang(), p);
-                            if (d != null && !d.code.isEmpty()) store.upsertDetail(d);
-                            done++;
-                        } catch (Exception ignored) { }
-                    }
-                }
-
-                final int fDone = done;
-                Prefs.setDetailLang(this, Api.lang());
-                ui.post(() -> {
+                String lang = Api.lang();
+                // Quick start is catalog-only, including on a clean install.
+                DetailBatch result = full
+                        ? loadDetails(pd, p, lang, store.pendingDetails(lang, true),
+                                R.string.preload_enrich_step_fmt, true)
+                        : new DetailBatch(0, 0);
+                int count = store.count();
+                postActive(() -> {
+                    if (syncDialog != pd || !pd.isShowing()) return;
                     pd.dismiss();
                     hideBar();
-                    dropTab(TAB_DISCOVER);
-                    dropTab(TAB_RANK);
-                    dropTab(TAB_FILTER);
-                    dropTab(TAB_MINE);
-                    showTab(tab);
+                    refreshCatalogTabs();
                     new AlertDialog.Builder(this)
                             .setTitle(getString(R.string.done_title))
-                            .setMessage(getString(R.string.done_message_fmt,
-                                    got, fDone, store.count()))
+                            .setMessage(detailSummary(getString(R.string.done_message_fmt,
+                                    got, result.saved, count), result))
                             .setPositiveButton(getString(R.string.common_ok), null).show();
                 });
             } catch (Exception e) {
-                ui.post(() -> {
+                postActive(() -> {
+                    if (syncDialog != pd || !pd.isShowing()) return;
                     pd.dismiss();
                     hideBar();
                     new AlertDialog.Builder(this)
@@ -1647,35 +1658,21 @@ public class MainActivity extends Activity {
     private void doEnrich(int max) {
         final ProgressDialog pd = busy(getString(R.string.enrich_running),
                 getString(R.string.busy_preparing));
-        pool.execute(() -> {
-            List<String> todo = store.pendingEnrich(max);
-            int n = todo.size(), ok = 0;
+        startSync(pd, () -> {
             try {
-                Api.Progress p = mkProgress(pd);
-                for (int i = 0; i < n; i++) {
-                    final int idx = i;
-                    if (i % 5 == 0) {
-                        ui.post(() -> {
-                            pd.setMessage(getString(R.string.enrich_step_fmt, idx + 1, n));
-                            setBar(idx, n);
-                        });
-                    }
-                    try {
-                        Lut d = Api.detail(todo.get(i), Api.lang(), p);
-                        if (d != null && !d.code.isEmpty()) { store.upsertDetail(d); ok++; }
-                    } catch (Exception ignored) { }
-                }
-            } catch (Exception ignored) { }
-            final int fOk = ok;
-            ui.post(() -> {
-                pd.dismiss();
-                hideBar();
-                toast(getString(R.string.enrich_done_fmt, fOk));
-                dropTab(TAB_DISCOVER);
-                dropTab(TAB_FILTER);
-                dropTab(TAB_MINE);
-                showTab(tab);
-            });
+                String lang = Api.lang();
+                DetailBatch result = loadDetails(pd, mkProgress(pd), lang, store.pendingEnrich(max),
+                        R.string.enrich_step_fmt, true);
+                postActive(() -> {
+                    if (syncDialog != pd || !pd.isShowing()) return;
+                    pd.dismiss();
+                    hideBar();
+                    toast(detailSummary(getString(R.string.enrich_done_fmt, result.saved), result));
+                    refreshCatalogTabs();
+                });
+            } catch (Exception e) {
+                syncError(pd, e);
+            }
         });
     }
 
@@ -1808,7 +1805,7 @@ public class MainActivity extends Activity {
         by.addView(Ui.sub(this, who), Ui.lpWrap());
         by.addView(Ui.text(this, "　·　", 11.5f, Ui.TEXT_WEAK, false), Ui.lpWrap());
         by.addView(Ui.stat(this, R.drawable.ic_download,
-                Ui.compact(l.downloads), 11.5f, Ui.TEXT_SUB, false), Ui.lpWrap());
+                Ui.compact(this, l.downloads), 11.5f, Ui.TEXT_SUB, false), Ui.lpWrap());
         by.setPadding(0, dp(2), 0, dp(12));
         col.addView(by, Ui.lpMatch());
 
@@ -1883,14 +1880,15 @@ public class MainActivity extends Activity {
             // 只拉这一条（一个请求），不做全量重拉：用户只是想看详情，
             // 没必要为了三条文字等三分钟（见 TextLang 的注释）。
             if (needLangRefetch) {
+                final String lang = Api.lang();
                 pool.execute(() -> {
                     try {
-                        Lut fresh = Api.detail(l.code, Api.lang(), null);
-                        if (fresh == null || fresh.overview.isEmpty()) return;
-                        ui.post(() -> {
-                            ov.setText(overviewFor(fresh.overview));
-                            // 顺手写回库：下次打开就不用再拉了
-                            store.upsertDetail(fresh);
+                        Lut fresh = Api.detail(l.code, lang, null);
+                        if (fresh.overview.isEmpty() || activityClosed || !lang.equals(Api.lang())) return;
+                        store.upsertDetail(fresh, lang);
+                        postActive(() -> {
+                            if (!activityClosed && dlg.isShowing() && lang.equals(Api.lang()))
+                                ov.setText(overviewFor(fresh.overview));
                         });
                     } catch (Exception ignored) {
                         // 拉不到就维持原文，不弹错误 —— 用户只是想看图，
@@ -2115,14 +2113,14 @@ public class MainActivity extends Activity {
         pool.execute(() -> {
             try {
                 // 下载期间的重试等待也走顶栏，不再弹对话框
-                Api.Progress p = (attempt, waitMs, cause) -> ui.post(() ->
+                Api.Progress p = (attempt, waitMs, cause) -> postActive(() ->
                         showDlBar(0, getString(R.string.dl_retry_fmt, l.line1(),
                                 attempt, waitMs / 1000)));
                 Downloader.Result r = Downloader.fetchAndSave(this, l.code, "grid33", p);
                 store.recordDownload(l, r.cubeName, r.bytes,
                         r.uri == null ? "" : r.uri.toString(), r.displayPath);
 
-                ui.post(() -> {
+                postActive(() -> {
                     downloading--;
                     if (downloading == 0) hideDlBar();
                     // 「我的下载」数字会变
@@ -2131,7 +2129,7 @@ public class MainActivity extends Activity {
                     toast(getString(R.string.dl_done_toast_fmt, l.line1()));
                 });
             } catch (Exception e) {
-                ui.post(() -> {
+                postActive(() -> {
                     downloading--;
                     if (downloading == 0) hideDlBar();
                     toast(getString(R.string.dl_failed_toast_fmt,
@@ -2179,14 +2177,37 @@ public class MainActivity extends Activity {
         pd.setTitle(title);
         pd.setMessage(msg);
         pd.setCancelable(false);
-        pd.show();
         return pd;
     }
 
+    private void startSync(ProgressDialog pd, Runnable work) {
+        syncDialog = pd;
+        pd.setButton(AlertDialog.BUTTON_NEGATIVE, getString(R.string.common_cancel),
+                (dialog, which) -> {
+                    if (syncDialog != pd) return;
+                    syncDialog = null;
+                    syncWork.cancel(true);
+                    syncWork = null;
+                    hideBar();
+                    refreshCatalogTabs();
+                });
+        pd.setOnDismissListener(d -> {
+            if (syncDialog == pd) {
+                syncDialog = null;
+                syncWork = null;
+            }
+        });
+        pd.show();
+        // The catalog is atomic. Enable cancellation once per-item detail work begins.
+        pd.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+        syncWork = pool.submit(work);
+    }
+
     private Api.Progress mkProgress(final ProgressDialog pd) {
-        return (attempt, waitMs, cause) -> ui.post(() ->
-                pd.setMessage(getString(R.string.sync_throttled_fmt,
-                        attempt, waitMs / 1000)));
+        return (attempt, waitMs, cause) -> postActive(() -> {
+            if (syncDialog == pd && pd.isShowing())
+                pd.setMessage(getString(R.string.sync_throttled_fmt, attempt, waitMs / 1000));
+        });
     }
 
     private void setBar(int done, int total) {
@@ -2289,7 +2310,7 @@ public class MainActivity extends Activity {
             try {
                 Store.Dl dl = findDownload(code);
                 if (dl == null) {
-                    ui.post(() -> toast("找不到这条 LUT 的本地文件"));
+                    postActive(() -> toast("找不到这条 LUT 的本地文件"));
                     return;
                 }
                 // 1) 读 cube
@@ -2297,7 +2318,7 @@ public class MainActivity extends Activity {
                 try (java.io.InputStream in = io.github.lumixlut.edit.SourceLoader
                         .open(this, resolveDlUri(dl))) {
                     if (in == null) {
-                        ui.post(() -> toast("LUT 文件打不开"));
+                        postActive(() -> toast("LUT 文件打不开"));
                         return;
                     }
                     data = io.github.lumixlut.edit.lut.CubeParser.parse(in, dl.cubeName);
@@ -2305,13 +2326,13 @@ public class MainActivity extends Activity {
                 // 2) 读照片，缩到 1600 长边 —— 对比图不用原分辨率
                 before = io.github.lumixlut.edit.SourceLoader.load(this, photoUri, 1600);
                 if (before == null) {
-                    ui.post(() -> toast("照片读不出来"));
+                    postActive(() -> toast("照片读不出来"));
                     return;
                 }
                 after = io.github.lumixlut.edit.lut.CpuLut.apply(before, data, 1f);
                 final Bitmap fBefore = before;
                 final Bitmap fAfter = after;
-                ui.post(() -> {
+                postActive(() -> {
                     target.setBitmaps(fBefore, fAfter);
                     target.setNoBefore(false);
                     target.setSplit(0.5f);
@@ -2319,7 +2340,7 @@ public class MainActivity extends Activity {
                 });
             } catch (Throwable t) {
                 Log.w("MainActivity", "套用 LUT 失败", t);
-                ui.post(() -> toast("处理失败：" + t.getMessage()));
+                postActive(() -> toast("处理失败：" + t.getMessage()));
             }
         });
     }
@@ -2372,7 +2393,7 @@ public class MainActivity extends Activity {
 
             pool.execute(() -> {
                 final Lut found = store.byCode(code);
-                ui.post(() -> {
+                postActive(() -> {
                     if (found != null) showDetail(found);
                     else toast(getString(R.string.dl_not_in_lib));
                 });
@@ -2424,6 +2445,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        activityClosed = true;
+        ui.removeCallbacksAndMessages(null);
+        // Let already accepted downloads finish writing their files and history.
+        pool.shutdown();
+        if (syncWork != null) syncWork.cancel(true);
+        if (syncDialog != null) syncDialog.dismiss();
         super.onDestroy();
         // 提示条持有 Activity 引用，销毁时清掉
         Toast2.detach(this);

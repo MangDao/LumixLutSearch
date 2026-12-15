@@ -26,8 +26,9 @@ public class Db extends SQLiteOpenHelper {
      * v4：dl 表新增 pinned（下载列表内置顶）。
      * v5：新增 fav 表（愿望清单：没下载过的 LUT 也能收藏）。
      * v6：25 周年专题的 3 条也写进 lut 表，收藏才能关联到。
+     * v7：逐条记录成功获取详情时使用的语言，旧数据保留为未知。
      */
-    static final int VERSION = 6;
+    static final int VERSION = 7;
 
     /** 存一份 Context 给 seedAnniv 用（专题条目的简介要按语言取）。 */
     private final Context appCtx;
@@ -52,7 +53,7 @@ public class Db extends SQLiteOpenHelper {
                 + "thumb_path TEXT,"
                 + "thumb_before TEXT,"
                 + "thumb_after TEXT,"
-                + "enriched INTEGER DEFAULT 0)");
+                + "enriched INTEGER DEFAULT 0,detail_lang TEXT)");
         db.execSQL("CREATE INDEX ix_dl ON lut(downloads DESC)");
         db.execSQL("CREATE INDEX ix_style ON lut(photo_style)");
         createDlTable(db);
@@ -143,6 +144,8 @@ public class Db extends SQLiteOpenHelper {
      */
     @Override
     public void onUpgrade(SQLiteDatabase db, int o, int n) {
+        // Existing rows have no reliable language after a partial refresh.
+        if (o < 7) db.execSQL("ALTER TABLE lut ADD COLUMN detail_lang TEXT");
         if (o < 2) {
             try { db.execSQL("ALTER TABLE lut ADD COLUMN thumb_before TEXT"); }
             catch (Exception ignored) { }

@@ -280,7 +280,7 @@ public class FavoritesActivity extends Activity {
         if (t3 != null) {
             StringBuilder sb = new StringBuilder();
             if (l.downloads > 0) {
-                sb.append(getString(R.string.fav_downloads_fmt, Ui.compact(l.downloads)));
+                sb.append(getString(R.string.fav_downloads_fmt, Ui.compact(this, l.downloads)));
             }
             SimpleDateFormat df = new SimpleDateFormat("MM-dd", Locale.getDefault());
             if (sb.length() > 0) sb.append("  ·  ");

@@ -291,7 +291,7 @@ public class DownloadsActivity extends Activity {
         if (l != null && l.downloads > 0) {
             by.addView(Ui.text(this, "　·　", 11.5f, Ui.TEXT_WEAK, false), Ui.lpWrap());
             by.addView(Ui.stat(this, R.drawable.ic_download,
-                    Ui.compact(l.downloads), 11.5f, Ui.TEXT_SUB, false), Ui.lpWrap());
+                    Ui.compact(this, l.downloads), 11.5f, Ui.TEXT_SUB, false), Ui.lpWrap());
         }
         by.setPadding(0, dp(2), 0, dp(12));
         col.addView(by, Ui.lpMatch());

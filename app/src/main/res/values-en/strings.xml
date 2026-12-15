@@ -118,7 +118,7 @@
     <string name="discover_preload">Preload all</string>
     <string name="discover_enrich">Fill in styles</string>
     <string name="discover_style_dist">Style distribution</string>
-    <string name="discover_foot_fmt">LUT Finder %1$s　Data from the official LUMIX Lab API. Unofficial, not affiliated with Panasonic.\nThe server catalog holds 199 entries; the local library is the full set.</string>
+    <string name="discover_foot_fmt">LUT Search %1$s · Data from LUMIX Lab. Unofficial, not affiliated with Panasonic. Search runs locally.</string>
     <string name="mine_title">Mine</string>
     <string name="mine_section_content">Content</string>
     <string name="mine_downloads">My Downloads</string>
@@ -141,8 +141,8 @@
     <string name="rank_sort_creator">Sorted by total downloads</string>
     <string name="rank_only_fmt">%1$s only  ✕</string>
     <string name="rank_hit_none">No matches</string>
-    <string name="rank_hit_fmt">%1$d matches</string>
-    <string name="rank_creators_fmt">%1$d creators</string>
+    <string name="rank_hit_fmt">Showing %1$d LUTs (max %2$d)</string>
+    <string name="rank_creators_fmt">Showing %1$d creators (max %2$d)</string>
     <string name="rank_note_lut"> · by downloads</string>
     <string name="rank_note_creator"> · by total downloads (sum over every LUT)</string>
     <string name="rank_style_fmt"> · Style %1$s</string>
@@ -190,7 +190,7 @@
     <string name="styles_empty">No style data yet — fill in styles first</string>
     <string name="styles_dist_title">Style distribution</string>
     <string name="styles_dist_head_fmt">%1$d filled in locally\n\n</string>
-    <string name="styles_dist_row_fmt">%-12s %3d LUTs   %s downloads\n</string>
+    <string name="styles_dist_row_fmt">%1$-12s %2$3d LUTs   %3$s downloads\n</string>
     <string name="styles_dist_note">\nStyle codes come from the official source and are all real fields.</string>
     <string name="detail_no_before_hint">The official source has no original for this LUT, showing the result only</string>
     <string name="detail_no_sample">This LUT has no official sample</string>
@@ -272,7 +272,7 @@
     <string name="search_no_suggest_fmt">No LUT matches \"%1$s\".</string>
     <string name="search_still_search_fmt">Search \"%1$s\" anyway</string>
     <string name="search_suggest">Suggestions</string>
-    <string name="search_all_results_fmt">Search \"%1$s\" for all results</string>
+    <string name="search_all_results_fmt">Search for %1$s</string>
     <string name="search_history">Search history</string>
     <string name="search_history_clear">Clear</string>
     <string name="search_history_tip">Long-press to delete one</string>
@@ -281,8 +281,8 @@
     <string name="search_empty_lib">Local library is empty — go back and run Preload all first.</string>
     <string name="search_running">Searching…</string>
     <string name="search_not_found_fmt">\"%1$s\" not found.</string>
-    <string name="search_try_shorter">Try a shorter keyword (initials work);\nor browse all 199 by style / country on the Filter tab.</string>
-    <string name="search_total_fmt">%1$d matches</string>
+    <string name="search_try_shorter">Try a shorter keyword or browse by style or country in Filters.</string>
+    <string name="search_total_fmt">Showing %1$d results (up to %2$d per group)</string>
     <string name="search_group_title_creator">Title / creator matches</string>
     <string name="search_group_desc">In description</string>
     <string name="filter_title">Filter</string>
@@ -312,7 +312,7 @@
     <string name="settings_sync_state_fmt">Last synced: %1$s　·　%2$d local</string>
     <string name="settings_sync_now">Update now</string>
     <string name="settings_cache_section">Offline sample cache</string>
-    <string name="settings_cache_desc_fmt">The official API provides two samples per LUT (original + applied), which is what the swipe comparison uses.\nOff by default: viewing needs a network. When on, samples are stored locally so you can compare offline.\nCost: about %1$d MB (in the app cache; the system may reclaim it).</string>
+    <string name="settings_cache_desc_fmt">Sample caching is on by default. Cached samples can be compared offline. Estimated space %1$d MB. The system may clear cached files.</string>
     <string name="settings_cache_switch">Cache official samples locally</string>
     <string name="settings_cache_state_fmt">%1$d cached, %2$d MB%3$s</string>
     <string name="settings_cache_off_suffix">　(off, writes nothing)</string>
@@ -329,16 +329,16 @@
     <string name="settings_look_unsupported_fmt">This Android version (%1$s) can\'t set light/dark per app, so appearance follows the system.</string>
     <string name="settings_look_state_follow_fmt">Now: System · currently %1$s</string>
     <string name="settings_look_state_fixed_fmt">Now: %1$s (this app only)</string>
-    <string name="settings_foot">The server catalog holds 199 entries; the local library is the full set.\nSearch and filtering are pure local SQL (the server has no full-text search and no sorting).</string>
+    <string name="settings_foot">Search and filters run locally on the synced catalog.</string>
     <string name="settings_syncing">Updating catalog…</string>
     <string name="settings_sync_throttled_fmt">Rate limited, retry %1$d in %2$ds…</string>
     <string name="settings_sync_done_fmt">Synced %1$d entries (%2$d local)</string>
     <string name="settings_sync_failed_fmt">Update failed: %1$s</string>
     <string name="settings_cache_need_switch">Turn on the switch above first</string>
-    <string name="settings_cache_empty_lib">Local library is empty — run Preload all first</string>
+    <string name="settings_cache_empty_lib">No samples available. Run Preload all first.</string>
     <string name="settings_cache_running">Caching samples…</string>
-    <string name="settings_cache_done_all">All samples cached, comparison works offline</string>
-    <string name="settings_cache_done_partial_fmt">Done, %1$d couldn\'t be fetched (network or server issue)</string>
+    <string name="settings_cache_done_all">All available samples in this catalog are cached.</string>
+    <string name="settings_cache_done_partial_fmt">Could not cache %1$d sample(s). Check your connection and available storage.</string>
     <string-array name="settings_freq_labels">
         <item>Off</item>
         <item>Every 1 day</item>
@@ -357,4 +357,6 @@
         <item>Light</item>
         <item>Dark</item>
     </string-array>
+    <string name="details_pending_fmt">Details pending for %1$d entries. Try again later.</string>
+    <string name="settings_cache_failed">Sample caching failed. Try again later.</string>
 </resources>

@@ -143,7 +143,7 @@
     <string name="discover_preload">预载全部</string>
     <string name="discover_enrich">补齐格调</string>
     <string name="discover_style_dist">格调分布</string>
-    <string name="discover_foot_fmt">LUT 搜索器 %1$s　数据来源：LUMIX Lab 官方接口。本工具非官方、与 Panasonic 无关联。\n服务端目录实测共 199 条，本地库即全量。搜索与筛选全部在本地 SQL 完成。</string>
+    <string name="discover_foot_fmt">LUT 搜索 %1$s · 数据来自 LUMIX Lab。非官方，与 Panasonic 无关。搜索在本地运行。</string>
 
     <!-- ============================================================ 我的 -->
     <string name="mine_title">我的</string>
@@ -172,8 +172,8 @@
     <string name="rank_sort_creator">按总下载量排序</string>
     <string name="rank_only_fmt">只看 %1$s  ✕</string>
     <string name="rank_hit_none">没有命中</string>
-    <string name="rank_hit_fmt">命中 %1$d 枚</string>
-    <string name="rank_creators_fmt">共 %1$d 位作者</string>
+    <string name="rank_hit_fmt">显示 %1$d 个 LUT（最多 %2$d 个）</string>
+    <string name="rank_creators_fmt">显示 %1$d 位创作者（最多 %2$d 位）</string>
     <string name="rank_note_lut">" · 按下载量"</string>
     <string name="rank_note_creator">" · 按总下载量（每枚 LUT 的下载量求和）"</string>
     <string name="rank_style_fmt">" · 格调 %1$s"</string>
@@ -228,7 +228,7 @@
     <string name="styles_empty">还没有格调数据，先「补齐格调」</string>
     <string name="styles_dist_title">格调分布</string>
     <string name="styles_dist_head_fmt">本地已补 %1$d 枚\n\n</string>
-    <string name="styles_dist_row_fmt">%-12s %3d 枚   %s 次\n</string>
+    <string name="styles_dist_row_fmt">%1$-12s %2$3d 枚   %3$s 次\n</string>
     <string name="styles_dist_note">\n格调代号取自官方源码，均为真实字段。</string>
 
     <!-- ============================================================ 详情弹层 -->
@@ -328,7 +328,7 @@
     <string name="search_no_suggest_fmt">没有匹配「%1$s」的 LUT。</string>
     <string name="search_still_search_fmt">仍然搜索「%1$s」</string>
     <string name="search_suggest">建议</string>
-    <string name="search_all_results_fmt">搜索「%1$s」查看全部结果</string>
+    <string name="search_all_results_fmt">搜索 %1$s</string>
 
     <string name="search_history">搜索历史</string>
     <string name="search_history_clear">清空</string>
@@ -339,8 +339,8 @@
 
     <string name="search_running">搜索中…</string>
     <string name="search_not_found_fmt">没有找到「%1$s」。</string>
-    <string name="search_try_shorter">试试短一点的关键词（比如只打首字母）；\n或者到「筛选」页按格调 / 国家浏览全部 199 枚。</string>
-    <string name="search_total_fmt">共 %1$d 条命中</string>
+    <string name="search_try_shorter">尝试更短的关键词，或在“筛选”中按格调或国家浏览。</string>
+    <string name="search_total_fmt">显示 %1$d 个结果（每组最多 %2$d 个）</string>
     <string name="search_group_title_creator">标题 / 创作者命中</string>
     <string name="search_group_desc">简介中出现</string>
 
@@ -377,7 +377,7 @@
     <string name="settings_sync_now">立即更新一次</string>
 
     <string name="settings_cache_section">离线样张缓存</string>
-    <string name="settings_cache_desc_fmt">官方接口为每枚 LUT 提供两张样张（原图 + 套用效果），滑动对比就是这两张。\n默认不缓存：看图需要联网。开启后会把样张存到本地，断网也能拖对比。\n代价：约 %1$d MB 空间（存在应用缓存目录，系统清理缓存时可能被回收）。</string>
+    <string name="settings_cache_desc_fmt">默认开启样张缓存。缓存的样张可离线对比。预计占用 %1$d MB。系统可能会清除缓存文件。</string>
     <string name="settings_cache_switch">把官方样张缓存到本地</string>
     <string name="settings_cache_state_fmt">已缓存 %1$d 张，占 %2$d MB%3$s</string>
     <string name="settings_cache_off_suffix">　（未开启，不写盘）</string>
@@ -397,7 +397,7 @@
     <string name="settings_look_state_follow_fmt">当前：跟随系统 · 系统现在是%1$s</string>
     <string name="settings_look_state_fixed_fmt">当前：%1$s（只影响本应用）</string>
 
-    <string name="settings_foot">服务端目录实测共 199 条，本地库就是全量。\n搜索与筛选一直是纯本地 SQL（服务端无全文检索、不支持排序）。</string>
+    <string name="settings_foot">搜索和筛选使用已同步的本地目录。</string>
 
     <!-- 设置页的对话框 / toast -->
     <string name="settings_syncing">正在更新目录…</string>
@@ -405,10 +405,10 @@
     <string name="settings_sync_done_fmt">已同步 %1$d 条（本地 %2$d 条）</string>
     <string name="settings_sync_failed_fmt">更新失败：%1$s</string>
     <string name="settings_cache_need_switch">请先勾选上面的开关</string>
-    <string name="settings_cache_empty_lib">本地库是空的，先「预载全部」</string>
+    <string name="settings_cache_empty_lib">没有可缓存的样张，请先使用「预载全部」。</string>
     <string name="settings_cache_running">缓存样张…</string>
-    <string name="settings_cache_done_all">样张已全部缓存，可离线查看对比</string>
-    <string name="settings_cache_done_partial_fmt">完成，其中 %1$d 张没取到（网络或服务端问题）</string>
+    <string name="settings_cache_done_all">已缓存当前目录中可用的样张。</string>
+    <string name="settings_cache_done_partial_fmt">有 %1$d 张样张未能缓存，请检查网络和可用空间。</string>
 
     <!-- 设置页的两组选项：文案进资源，键（open/1d/…）留在 Prefs -->
     <string-array name="settings_freq_labels">
@@ -429,4 +429,6 @@
         <item>浅色</item>
         <item>深色</item>
     </string-array>
+    <string name="details_pending_fmt">还有 %1$d 条详情未更新，可稍后重试。</string>
+    <string name="settings_cache_failed">样张缓存失败，请稍后重试。</string>
 </resources>

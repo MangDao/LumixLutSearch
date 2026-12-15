@@ -42,7 +42,7 @@ public final class LutSql {
         for (int i = 0; i < vals.size(); i++) {
             if (i > 0) w.append(",");
             w.append("?");
-            p.add(upper ? vals.get(i).toUpperCase() : vals.get(i));
+            p.add(upper ? vals.get(i).toUpperCase(java.util.Locale.ROOT) : vals.get(i));
         }
         w.append(")");
     }
@@ -66,7 +66,7 @@ public final class LutSql {
         String tie = (f.sort == Store.SORT_TITLE)
                 ? "title COLLATE NOCASE ASC"
                 : "downloads DESC";
-        return hasKeyword ? " ORDER BY rank ASC, " + tie : " ORDER BY " + tie;
+        return (hasKeyword ? " ORDER BY rank ASC, " : " ORDER BY ") + tie + ", code";
     }
     private static Lut read(Cursor c) {
         Lut l = new Lut();
@@ -115,8 +115,8 @@ public final class LutSql {
             sql = "SELECT " + COLS + " FROM lut" + w + orderBy(f, false) + " LIMIT ?";
             args.addAll(fp);
         } else {
-            String pre = kw + "%";
-            String con = "%" + kw + "%";
+            String pre = escapeLike(kw) + "%";
+            String con = "%" + escapeLike(kw) + "%";
             // SELECT 里的 ? 排在 WHERE 之前，参数顺序必须对应
             args.add(pre);      // rank 0: title 前缀
             args.add(pre);      // rank 1: creator 前缀
@@ -129,15 +129,15 @@ public final class LutSql {
             args.add(con);      // WHERE: code
             args.add(con);      // WHERE: overview
             sql = "SELECT " + COLS + ", CASE"
-                + " WHEN title LIKE ? THEN 0"
-                + " WHEN creator_name LIKE ? THEN 1"
-                + " WHEN title LIKE ? THEN 2"
-                + " WHEN creator_name LIKE ? THEN 3"
-                + " WHEN code LIKE ? THEN 4"
+                + " WHEN title LIKE ? ESCAPE '!' THEN 0"
+                + " WHEN creator_name LIKE ? ESCAPE '!' THEN 1"
+                + " WHEN title LIKE ? ESCAPE '!' THEN 2"
+                + " WHEN creator_name LIKE ? ESCAPE '!' THEN 3"
+                + " WHEN code LIKE ? ESCAPE '!' THEN 4"
                 + " ELSE 5 END AS rank"
                 + " FROM lut" + w
-                + " AND (title LIKE ? OR creator_name LIKE ?"
-                + "      OR code LIKE ? OR overview LIKE ?)"
+                + " AND (title LIKE ? ESCAPE '!' OR creator_name LIKE ? ESCAPE '!'"
+                + "      OR code LIKE ? ESCAPE '!' OR overview LIKE ? ESCAPE '!')"
                 + orderBy(f, true) + " LIMIT ?";
         }
         args.add(String.valueOf(f.limit));
@@ -149,12 +149,16 @@ public final class LutSql {
         }
         return out;
     }
+    private static String escapeLike(String keyword) {
+        return keyword.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
     /** 关键词为前缀命中的条数（用于状态栏提示）。 */
     public static int countPrefix(SQLiteDatabase db, String kw) {
         if (kw == null || kw.trim().isEmpty()) return 0;
-        String pre = kw.trim() + "%";
+        String pre = escapeLike(kw.trim()) + "%";
         try (Cursor c = db.rawQuery(
-                "SELECT COUNT(*) FROM lut WHERE title LIKE ? OR creator_name LIKE ?",
+                "SELECT COUNT(*) FROM lut WHERE title LIKE ? ESCAPE '!' OR creator_name LIKE ? ESCAPE '!'",
                 new String[]{pre, pre})) {
             return c.moveToFirst() ? c.getInt(0) : 0;
         }
@@ -176,16 +180,16 @@ public final class LutSql {
     public static List<Lut> suggest(SQLiteDatabase db, String query, int limit) {
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) return new ArrayList<>();
-        String prefix = q + "%";
-        String contains = "%" + q + "%";
+        String prefix = escapeLike(q) + "%";
+        String contains = "%" + escapeLike(q) + "%";
 
         String sql = "SELECT " + COLS + ", CASE "
-                + "   WHEN title LIKE ? THEN 0 "
-                + "   WHEN creator_name LIKE ? THEN 1 "
+                + "   WHEN title LIKE ? ESCAPE '!' THEN 0 "
+                + "   WHEN creator_name LIKE ? ESCAPE '!' THEN 1 "
                 + "   ELSE 2 END AS rank"
                 + " FROM lut"
-                + " WHERE title LIKE ? OR creator_name LIKE ?"
-                + " ORDER BY rank ASC, downloads DESC LIMIT ?";
+                + " WHERE title LIKE ? ESCAPE '!' OR creator_name LIKE ? ESCAPE '!'"
+                + " ORDER BY rank ASC, downloads DESC, code LIMIT ?";
 
         List<Lut> out = new ArrayList<>();
         try (Cursor c = db.rawQuery(sql, new String[]{
@@ -205,6 +209,23 @@ public final class LutSql {
             return c.moveToFirst() ? c.getInt(0) : 0;
         }
     }
+    private static final String NEEDS_SAMPLE = "enriched=0 OR length(COALESCE(thumb_before,''))=0";
+
+    public static List<String> pendingDetails(SQLiteDatabase db, String lang, boolean includeSamples) {
+        List<String> out = new ArrayList<>();
+        String where = "detail_lang IS NULL OR detail_lang<>?";
+        if (includeSamples) where += " OR " + NEEDS_SAMPLE;
+        else where = "enriched=1 AND (" + where + ")";
+        try (Cursor c = db.rawQuery("SELECT code FROM lut WHERE " + where
+                + " ORDER BY downloads DESC, code", new String[]{lang})) {
+            while (c.moveToNext()) {
+                String code = c.getString(0);
+                if (Anniv25.byLutCode(code) == null) out.add(code);
+            }
+        }
+        return out;
+    }
+
     /**
      * 待补齐的 code 列表（按下载量降序，优先补热门的）。
      *
@@ -216,21 +237,12 @@ public final class LutSql {
      *
      * 详情接口是唯一会返回 path_original 的地方，重抓一次就能补上。
      */
-    /** 全部 code，按下载量倒序。 */
-    public static List<String> allCodes(SQLiteDatabase db) {
-        List<String> out = new ArrayList<>();
-        try (Cursor c = db.rawQuery("SELECT code FROM lut ORDER BY downloads DESC", null)) {
-            while (c.moveToNext()) out.add(c.getString(0));
-        }
-        return out;
-    }
-
     public static List<String> pendingEnrich(SQLiteDatabase db, int max) {
         List<String> out = new ArrayList<>();
         try (Cursor c = db.rawQuery(
                 "SELECT code FROM lut"
-                        + " WHERE enriched=0 OR length(COALESCE(thumb_before,''))=0"
-                        + " ORDER BY downloads DESC LIMIT ?",
+                        + " WHERE " + NEEDS_SAMPLE
+                        + " ORDER BY downloads DESC, code LIMIT ?",
                 new String[]{String.valueOf(max)})) {
             while (c.moveToNext()) out.add(c.getString(0));
         }
@@ -240,7 +252,7 @@ public final class LutSql {
     public static int pendingEnrichCount(SQLiteDatabase db) {
         try (Cursor c = db.rawQuery(
                 "SELECT COUNT(*) FROM lut"
-                        + " WHERE enriched=0 OR length(COALESCE(thumb_before,''))=0", null)) {
+                        + " WHERE " + NEEDS_SAMPLE, null)) {
             return c.moveToFirst() ? c.getInt(0) : 0;
         }
     }
@@ -363,10 +375,17 @@ public final class LutSql {
     public static Map<String, Integer> facetCounts(SQLiteDatabase db, Store.Filter f, String dim) {
         StringBuilder w = new StringBuilder(" WHERE 1=1");
         List<String> p = new ArrayList<>();
-        if (!Store.FACET_GENRE.equals(dim))   in(w, p, "genre_code", f.genres, false);
-        if (!Store.FACET_STYLE.equals(dim))   in(w, p, "UPPER(photo_style)", f.styles, true);
-        if (!Store.FACET_COUNTRY.equals(dim)) in(w, p, "country_code", f.countries, true);
-        if (f.enrichedOnly) w.append(" AND enriched=1");
+        Store.Filter other = f.copy();
+        if (Store.FACET_GENRE.equals(dim)) other.genres.clear();
+        else if (Store.FACET_STYLE.equals(dim)) other.styles.clear();
+        else other.countries.clear();
+        where(other, w, p);
+        if (!other.keyword.trim().isEmpty()) {
+            String contains = "%" + escapeLike(other.keyword.trim()) + "%";
+            w.append(" AND (title LIKE ? ESCAPE '!' OR creator_name LIKE ? ESCAPE '!'")
+                    .append(" OR code LIKE ? ESCAPE '!' OR overview LIKE ? ESCAPE '!')");
+            for (int i = 0; i < 4; i++) p.add(contains);
+        }
 
         String col;
         if (Store.FACET_GENRE.equals(dim))        col = "genre_code";
@@ -395,8 +414,8 @@ public final class LutSql {
         String kw = f.keyword == null ? "" : f.keyword.trim();
         if (kw.isEmpty()) return g;
 
-        String pre = kw + "%";
-        String con = "%" + kw + "%";
+        String pre = escapeLike(kw) + "%";
+        String con = "%" + escapeLike(kw) + "%";
 
         StringBuilder w = new StringBuilder(" WHERE 1=1");
         List<String> fp = new ArrayList<>();
@@ -416,15 +435,15 @@ public final class LutSql {
         a.add(String.valueOf(limitPerGroup));
 
         String sqlA = "SELECT " + COLS + ", CASE"
-                + " WHEN title LIKE ? THEN 0"
-                + " WHEN creator_name LIKE ? THEN 1"
-                + " WHEN title LIKE ? THEN 2"
-                + " WHEN creator_name LIKE ? THEN 3"
-                + " WHEN code LIKE ? THEN 4"
+                + " WHEN title LIKE ? ESCAPE '!' THEN 0"
+                + " WHEN creator_name LIKE ? ESCAPE '!' THEN 1"
+                + " WHEN title LIKE ? ESCAPE '!' THEN 2"
+                + " WHEN creator_name LIKE ? ESCAPE '!' THEN 3"
+                + " WHEN code LIKE ? ESCAPE '!' THEN 4"
                 + " ELSE 5 END AS rank"
                 + " FROM lut" + w
-                + " AND (title LIKE ? OR creator_name LIKE ? OR code LIKE ?)"
-                + " ORDER BY rank ASC, downloads DESC LIMIT ?";
+                + " AND (title LIKE ? ESCAPE '!' OR creator_name LIKE ? ESCAPE '!' OR code LIKE ? ESCAPE '!')"
+                + " ORDER BY rank ASC, downloads DESC, code LIMIT ?";
         try (Cursor c = db.rawQuery(sqlA, a.toArray(new String[0]))) {
             while (c.moveToNext()) g.byName.add(read(c));
         }
@@ -439,9 +458,9 @@ public final class LutSql {
         b2.add(String.valueOf(limitPerGroup));
 
         String sqlB = "SELECT " + COLS + " FROM lut" + w
-                + " AND overview LIKE ?"
-                + " AND NOT (title LIKE ? OR creator_name LIKE ? OR code LIKE ?)"
-                + " ORDER BY downloads DESC LIMIT ?";
+                + " AND overview LIKE ? ESCAPE '!'"
+                + " AND NOT (COALESCE(title,'') LIKE ? ESCAPE '!' OR COALESCE(creator_name,'') LIKE ? ESCAPE '!' OR code LIKE ? ESCAPE '!')"
+                + " ORDER BY downloads DESC, code LIMIT ?";
         try (Cursor c = db.rawQuery(sqlB, b2.toArray(new String[0]))) {
             while (c.moveToNext()) g.byDesc.add(read(c));
         }

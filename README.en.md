@@ -119,7 +119,7 @@ and allow "install from unknown sources" on your phone.
 
 | File | Size | Notes |
 |---|---|---|
-| `LumixLutSearch-3.1.0.apk` | 22.4 MB | **Recommended.** Official build, full features, no debug fixtures |
+| `LumixLutSearch-3.1.1.apk` | 22.4 MB | **Recommended.** Official build, full features, no debug fixtures |
 
 Naming is fixed as `LumixLutSearch-<version>.apk` — just grab the newest one on the Releases page.
 This build shares the same debug signing key as everything since v2.5, so it installs over the top without losing data.

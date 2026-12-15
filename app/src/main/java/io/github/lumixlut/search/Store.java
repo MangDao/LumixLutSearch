@@ -47,9 +47,8 @@ public class Store extends Db {
 
     public int enrichedCount() { return LutSql.enrichedCount(getReadableDatabase()); }
 
-    /** 全部 code（按下载量倒序）。语言切换后要整体重抓详情时用。 */
-    public List<String> allCodes() {
-        return LutSql.allCodes(getReadableDatabase());
+    public List<String> pendingDetails(String lang, boolean includeSamples) {
+        return LutSql.pendingDetails(getReadableDatabase(), lang, includeSamples);
     }
 
     public List<String> pendingEnrich(int max) {
@@ -100,36 +99,22 @@ public class Store extends Db {
         db.beginTransaction();
         try {
             for (Lut l : list) {
-                ContentValues v = new ContentValues();
-                v.put("code", l.code);
-                v.put("title", l.title);
-                v.put("creator_code", l.creatorCode);
-                v.put("creator_name", l.creatorName);
-                if (!l.genreCode.isEmpty()) v.put("genre_code", l.genreCode);
-                if (!l.countryCode.isEmpty()) v.put("country_code", l.countryCode);
-                v.put("downloads", l.downloads);
-                v.put("thumb_path", l.thumbPath);
-                // 只插入新 code；已存在的只更新下载量等易变字段
-                db.execSQL("INSERT INTO lut (code,title,creator_code,creator_name,"
-                                + "genre_code,country_code,downloads,thumb_path,"
-                                + "thumb_before,thumb_after,enriched)"
-                                + " VALUES (?,?,?,?,?,?,?,?,?,?,0)"
-                                + " ON CONFLICT(code) DO UPDATE SET"
-                                + " title=excluded.title,"
-                                + " creator_code=excluded.creator_code,"
-                                + " creator_name=excluded.creator_name,"
-                                + " genre_code=COALESCE(excluded.genre_code, lut.genre_code),"
-                                + " country_code=COALESCE(excluded.country_code, lut.country_code),"
-                                + " downloads=MAX(excluded.downloads, lut.downloads),"
-                                + " thumb_path=excluded.thumb_path,"
-                                + " thumb_after=excluded.thumb_after,"
-                                + " thumb_before=COALESCE(NULLIF(excluded.thumb_before,''), lut.thumb_before)",
-                        new Object[]{l.code, l.title, l.creatorCode, l.creatorName,
-                                l.genreCode.isEmpty() ? null : l.genreCode,
-                                l.countryCode.isEmpty() ? null : l.countryCode,
-                                l.downloads, l.thumbPath,
-                                l.thumbBefore.isEmpty() ? null : l.thumbBefore,
-                                l.thumbAfter.isEmpty() ? null : l.thumbAfter});
+                // Compatible with SQLite before UPSERT. Both writes share the batch transaction.
+                db.execSQL("INSERT OR IGNORE INTO lut(code) VALUES(?)", new Object[]{l.code});
+                db.execSQL("UPDATE lut SET "
+                                + "title=COALESCE(NULLIF(?,''),title,''),"
+                                + "creator_code=COALESCE(NULLIF(?,''),creator_code,''),"
+                                + "creator_name=COALESCE(NULLIF(?,''),creator_name,''),"
+                                + "genre_code=COALESCE(NULLIF(?,''),genre_code),"
+                                + "country_code=COALESCE(NULLIF(?,''),country_code),"
+                                + "downloads=MAX(?,COALESCE(downloads,0)),"
+                                + "thumb_path=COALESCE(NULLIF(?,''),thumb_path,''),"
+                                + "thumb_before=COALESCE(NULLIF(?,''),thumb_before),"
+                                + "thumb_after=COALESCE(NULLIF(?,''),thumb_after)"
+                                + " WHERE code=?",
+                        new Object[]{l.title, l.creatorCode, l.creatorName, l.genreCode,
+                                l.countryCode, l.downloads, l.thumbPath, l.thumbBefore,
+                                l.thumbAfter, l.code});
             }
             db.setTransactionSuccessful();
         } finally {
@@ -138,18 +123,19 @@ public class Store extends Db {
     }
 
     /** 写入详情（补齐格调与简介）。 */
-    public void upsertDetail(Lut l) {
+    public boolean upsertDetail(Lut l, String lang) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues v = new ContentValues();
         v.put("photo_style", l.photoStyle);
         v.put("overview", l.overview);
         v.put("enriched", 1);
+        v.put("detail_lang", lang);
         if (!l.title.isEmpty()) v.put("title", l.title);
         if (l.downloads > 0) v.put("downloads", l.downloads);
         // 详情接口是唯一会返回 path_original 的地方，所以这里必须写
         if (!l.thumbBefore.isEmpty()) v.put("thumb_before", l.thumbBefore);
         if (!l.thumbAfter.isEmpty()) v.put("thumb_after", l.thumbAfter);
-        db.update("lut", v, "code=?", new String[]{l.code});
+        return db.update("lut", v, "code=?", new String[]{l.code}) == 1;
     }
 
     // ------------------------------------------------------------ 查询
@@ -179,6 +165,30 @@ public class Store extends Db {
         public boolean enrichedOnly;
         public int sort = SORT_DOWNLOADS;
         public int limit = 500;
+
+        /** Snapshot mutable selections on the UI thread before dispatching a query. */
+        public Filter copy() {
+            Filter out = new Filter();
+            out.keyword = keyword == null ? "" : keyword;
+            out.creator = creator == null ? "" : creator;
+            out.genres.addAll(genres);
+            out.styles.addAll(styles);
+            out.countries.addAll(countries);
+            out.enrichedOnly = enrichedOnly;
+            out.sort = sort;
+            out.limit = limit;
+            return out;
+        }
+
+        public void reset(boolean showGenres, boolean showSort) {
+            if (showGenres) {
+                genres.clear();
+                creator = "";
+            }
+            styles.clear();
+            countries.clear();
+            if (showSort) sort = SORT_DOWNLOADS;
+        }
 
         public boolean isEmpty() {
             return genres.isEmpty() && styles.isEmpty() && countries.isEmpty()

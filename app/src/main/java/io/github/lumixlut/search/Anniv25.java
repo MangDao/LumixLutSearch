@@ -142,9 +142,7 @@ public final class Anniv25 {
             l.genreCode = "";            // 页面没写题材
             l.countryCode = "";
             l.downloads = 0;             // 专题页没有下载量字段
-            // overview 写入当前语言的版本。切语言后会重写：
-            // MainActivity 的 langChanged 分支会遍历 store.allCodes() 重新拉详情，
-            // 专题条目也在其中（它们已作为普通条目写进 lut 表）。
+            // Localized by Db.seedAnniv, never fetched from the community API.
             l.overview = desc(c);
             l.thumbPath = "assets/" + cardAsset();
             l.thumbBefore = "assets/" + beforeAsset();

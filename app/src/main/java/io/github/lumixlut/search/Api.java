@@ -49,17 +49,30 @@ public final class Api {
     private static final int READ_TIMEOUT = 90000;
     private static final int RETRIES = 4;
 
-    private static long sLastRequest = 0L;
+    private static long lastRequestNanos;
+    private static boolean requested;
 
     private Api() {}
 
-    // ------------------------------------------------------------ 基础请求
-    private static synchronized void throttle() {
-        long gap = System.currentTimeMillis() - sLastRequest;
-        if (gap < THROTTLE_MS) {
-            try { Thread.sleep(THROTTLE_MS - gap); } catch (InterruptedException ignored) {}
+    private static void pause(long millis) throws java.io.InterruptedIOException {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new java.io.InterruptedIOException("Request cancelled");
         }
-        sLastRequest = System.currentTimeMillis();
+    }
+
+    private static synchronized void throttle() throws IOException {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new java.io.InterruptedIOException("Request cancelled");
+        }
+        if (requested) {
+            long elapsed = (System.nanoTime() - lastRequestNanos) / 1_000_000L;
+            if (elapsed < THROTTLE_MS) pause(THROTTLE_MS - elapsed);
+        }
+        lastRequestNanos = System.nanoTime();
+        requested = true;
     }
 
     private static HttpURLConnection open(String path, String accept) throws IOException {
@@ -135,11 +148,12 @@ public final class Api {
             } finally {
                 if (c != null) c.disconnect();
             }
-            long wait = 3000L << attempt;          // 3s, 6s, 12s, 24s
+            if (attempt + 1 == RETRIES) break;
+            long wait = 3000L << attempt;          // 3s, 6s, 12s
             if (progress != null) {
                 progress.onRetry(attempt + 1, wait, last);
             }
-            try { Thread.sleep(wait); } catch (InterruptedException ignored) {}
+            pause(wait);
         }
         throw last != null ? last : new IOException("unknown");
     }
@@ -190,7 +204,7 @@ public final class Api {
      * `zh`、`zh-cn`、`zh_CN`、`zh-Hans`、`cn`、`chs` 全部回退成英文（实测 §12.1 的结论就是这么错的）。
      * `ja` 有日文；其余语言一律回退 en。
      */
-    private static String lang = "en";
+    private static volatile String lang = "en";
 
     /** 按系统语言给出接口语言码。 */
     public static void setLang() {
@@ -257,9 +271,13 @@ public final class Api {
         JSONObject o = postJson("community/luts/filter",
                 filterBody(lang, limit, offset, genreCode, creatorCode, countryCodes), p);
         JSONArray arr = o.optJSONArray("filter");
-        if (arr != null) for (int i = 0; i < arr.length(); i++) {
-            JSONObject it = arr.optJSONObject(i);
-            if (it != null) out.add(Lut.fromList(it, genreCode, countryCodes));
+        if (arr == null) throw new IOException("Invalid LUT catalog response");
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject item = arr.optJSONObject(i);
+            if (item == null) throw new IOException("Invalid LUT catalog item");
+            Lut lut = Lut.fromList(item, genreCode, countryCodes);
+            if (item.isNull("code") || lut.code.trim().isEmpty()) throw new IOException("Missing LUT code");
+            out.add(lut);
         }
         return out;
     }
@@ -270,7 +288,9 @@ public final class Api {
         try { b.put("code", code); b.put("language", lang); }
         catch (JSONException e) { throw new IOException(e); }
         JSONObject o = postJson("community/lut", b, p);
-        return Lut.fromDetail(o);
+        Lut result = Lut.fromDetail(o);
+        if (o.isNull("code") || !code.equals(result.code)) throw new IOException("Unexpected LUT detail code");
+        return result;
     }
 
     /**

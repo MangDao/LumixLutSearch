@@ -129,8 +129,7 @@
     <string name="discover_preload">預先載入全部</string>
     <string name="discover_enrich">補齊風格</string>
     <string name="discover_style_dist">風格分布</string>
-    <string name="discover_foot_fmt">LUT 搜尋器 %1$s　資料來源:LUMIX Lab 官方介面。本工具非官方、與 Panasonic 無關聯。
-伺服器目錄實測共 199 筆，本機資料庫即全量。搜尋與篩選全部在本機 SQL 完成。</string>
+    <string name="discover_foot_fmt">LUT 搜尋 %1$s · 資料來自 LUMIX Lab。非官方，與 Panasonic 無關。搜尋在本機執行。</string>
     <string name="mine_title">我的</string>
     <string name="mine_section_content">內容</string>
     <string name="mine_downloads">我的下載</string>
@@ -166,8 +165,8 @@
     <string name="rank_sort_creator">依總下載次數排序</string>
     <string name="rank_only_fmt">只看 %1$s  ✕</string>
     <string name="rank_hit_none">沒有符合</string>
-    <string name="rank_hit_fmt">符合 %1$d 個</string>
-    <string name="rank_creators_fmt">共 %1$d 位作者</string>
+    <string name="rank_hit_fmt">顯示 %1$d 個 LUT（最多 %2$d 個）</string>
+    <string name="rank_creators_fmt">顯示 %1$d 位創作者（最多 %2$d 位）</string>
     <string name="rank_note_lut"> · 依下載次數</string>
     <string name="rank_note_creator"> · 依總下載次數（每個 LUT 的下載次數加總）</string>
     <string name="rank_style_fmt"> · 風格 %1$s</string>
@@ -225,7 +224,7 @@
     <string name="styles_dist_head_fmt">本機已補 %1$d 個
 
 </string>
-    <string name="styles_dist_row_fmt">%-12s %3d 個   %s 次
+    <string name="styles_dist_row_fmt">%1$-12s %2$3d 個   %3$s 次
 </string>
     <string name="styles_dist_note">
 風格代號取自官方原始碼，皆為實際欄位。</string>
@@ -335,7 +334,7 @@
     <string name="search_no_suggest_fmt">沒有符合「%1$s」的 LUT。</string>
     <string name="search_still_search_fmt">仍然搜尋「%1$s」</string>
     <string name="search_suggest">建議</string>
-    <string name="search_all_results_fmt">搜尋「%1$s」查看全部結果</string>
+    <string name="search_all_results_fmt">搜尋 %1$s</string>
     <string name="search_history">搜尋記錄</string>
     <string name="search_history_clear">清除</string>
     <string name="search_history_tip">長按可刪除單筆</string>
@@ -344,9 +343,8 @@
     <string name="search_empty_lib">本機資料庫還是空的 —— 先回主畫面做一次「預先載入全部」。</string>
     <string name="search_running">搜尋中…</string>
     <string name="search_not_found_fmt">沒有找到「%1$s」。</string>
-    <string name="search_try_shorter">試試短一點的關鍵字（例如只打首字母）；
-或到「篩選」頁依風格 / 國家瀏覽全部 199 個。</string>
-    <string name="search_total_fmt">共 %1$d 筆符合</string>
+    <string name="search_try_shorter">嘗試更短的關鍵字，或在篩選器中依風格或國家瀏覽。</string>
+    <string name="search_total_fmt">顯示 %1$d 個結果（每組最多 %2$d 個）</string>
     <string name="search_group_title_creator">標題 / 創作者符合</string>
     <string name="search_group_desc">簡介中出現</string>
     <string name="filter_title">篩選</string>
@@ -377,9 +375,7 @@
     <string name="settings_sync_state_fmt">上次同步:%1$s　·　本機 %2$d 筆</string>
     <string name="settings_sync_now">立即更新一次</string>
     <string name="settings_cache_section">離線樣張快取</string>
-    <string name="settings_cache_desc_fmt">官方介面為每個 LUT 提供兩張樣張（原圖 + 套用效果），滑動對比就是這兩張。
-預設不快取:看圖需要連網。開啟後會把樣張存到本機，離線也能拖動對比。
-代價:約 %1$d MB 空間（存在應用程式快取目錄，系統清理快取時可能被回收）。</string>
+    <string name="settings_cache_desc_fmt">預設開啟樣張快取。快取的樣張可離線比較。預計佔用 %1$d MB。系統可能會清除快取檔案。</string>
     <string name="settings_cache_switch">把官方樣張快取到本機</string>
     <string name="settings_cache_state_fmt">已快取 %1$d 張，佔 %2$d MB%3$s</string>
     <string name="settings_cache_off_suffix">　（未開啟，不寫入）</string>
@@ -397,17 +393,16 @@
     <string name="settings_look_unsupported_fmt">這個 Android 版本（%1$s）不支援單獨為某個應用程式指定深淺色，外觀跟隨系統設定。</string>
     <string name="settings_look_state_follow_fmt">目前:跟隨系統 · 系統目前是%1$s</string>
     <string name="settings_look_state_fixed_fmt">目前:%1$s（只影響本應用程式）</string>
-    <string name="settings_foot">伺服器目錄實測共 199 筆，本機資料庫就是全量。
-搜尋與篩選一直是純本機 SQL（伺服器端無全文檢索、不支援排序）。</string>
+    <string name="settings_foot">搜尋和篩選在已同步的目錄中本機執行。</string>
     <string name="settings_syncing">正在更新目錄…</string>
     <string name="settings_sync_throttled_fmt">被限流，第 %1$d 次重試，等 %2$d 秒…</string>
     <string name="settings_sync_done_fmt">已同步 %1$d 筆（本機 %2$d 筆）</string>
     <string name="settings_sync_failed_fmt">更新失敗:%1$s</string>
     <string name="settings_cache_need_switch">請先勾選上方的開關</string>
-    <string name="settings_cache_empty_lib">本機資料庫是空的，先「預先載入全部」</string>
+    <string name="settings_cache_empty_lib">沒有可快取的樣張，請先使用「預載全部」。</string>
     <string name="settings_cache_running">快取樣張…</string>
-    <string name="settings_cache_done_all">樣張已全部快取，可離線查看對比</string>
-    <string name="settings_cache_done_partial_fmt">完成，其中 %1$d 張沒取到（網路或伺服器端問題）</string>
+    <string name="settings_cache_done_all">已快取目前目錄中可用的樣張。</string>
+    <string name="settings_cache_done_partial_fmt">有 %1$d 張樣張未能快取，請檢查網路和可用空間。</string>
     <string-array name="settings_freq_labels">
         <item>關閉</item>
         <item>每 1 天</item>
@@ -426,4 +421,6 @@
         <item>淺色</item>
         <item>深色</item>
     </string-array>
+    <string name="details_pending_fmt">尚有 %1$d 筆詳情未更新，可稍後重試。</string>
+    <string name="settings_cache_failed">樣張快取失敗，請稍後再試。</string>
 </resources>

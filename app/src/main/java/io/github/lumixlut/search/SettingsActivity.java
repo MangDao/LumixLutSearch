@@ -121,10 +121,22 @@ public class SettingsActivity extends Activity {
         return super.onOptionsItemSelected(item);
     }
 
+    private ProgressDialog activeProgress;
+
+    private void track(ProgressDialog dialog) {
+        activeProgress = dialog;
+        dialog.setOnDismissListener(d -> {
+            if (activeProgress == dialog) activeProgress = null;
+        });
+        dialog.show();
+    }
+
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+        if (activeProgress != null) activeProgress.dismiss();
+        ui.removeCallbacksAndMessages(null);
         pool.shutdownNow();
+        super.onDestroy();
     }
 
     /**
@@ -144,6 +156,7 @@ public class SettingsActivity extends Activity {
         boxLook.setVisibility(PAGE_LOOK.equals(page) ? View.VISIBLE : View.GONE);
         boxAbout.setVisibility(PAGE_ABOUT.equals(page) ? View.VISIBLE : View.GONE);
 
+        if (PAGE_CACHE.equals(page)) refreshCacheState();
         if (list) rebuildList();          // 回到一级时刷新每行的"当前值"
         if (scroller != null) scroller.scrollTo(0, 0);
 
@@ -663,15 +676,23 @@ public class SettingsActivity extends Activity {
         return t;
     }
 
-    private void refreshState() {
-        freqState.setText(getString(R.string.settings_sync_state_fmt,
-                Prefs.lastSyncText(this), store.count()));
+    private void refreshCacheState() {
         int n = ImageLoader.diskCount();
         long by = ImageLoader.diskBytes();
         cacheState.setText(getString(R.string.settings_cache_state_fmt, n,
                 by / 1024 / 1024,
                 Prefs.cacheSamples(this) ? "" : getString(R.string.settings_cache_off_suffix)));
         btnCacheAll.setEnabled(Prefs.cacheSamples(this));
+    }
+
+    private void refreshAfterCancel() {
+        if (!isFinishing() && !isDestroyed() && PAGE_CACHE.equals(page)) refreshCacheState();
+    }
+
+    private void refreshState() {
+        freqState.setText(getString(R.string.settings_sync_state_fmt,
+                Prefs.lastSyncText(this), store.count()));
+        refreshCacheState();
 
         if (lookState != null) {
             int look = Prefs.appearance(this);
@@ -710,7 +731,7 @@ public class SettingsActivity extends Activity {
         ProgressDialog pd = new ProgressDialog(this);
         pd.setMessage(getString(R.string.settings_syncing));
         pd.setCancelable(false);
-        pd.show();
+        track(pd);
         pool.execute(() -> {
             try {
                 // Progress 只有一个方法 onRetry；重试时更新一下提示
@@ -720,12 +741,14 @@ public class SettingsActivity extends Activity {
                 final int n = Syncer.syncCatalog(store, p, null);
                 Prefs.markSynced(this);
                 ui.post(() -> {
+                    if (!pd.isShowing() || isDestroyed()) return;
                     pd.dismiss();
                     refreshState();
                     toast(getString(R.string.settings_sync_done_fmt, n, store.count()));
                 });
             } catch (Exception e) {
                 ui.post(() -> {
+                    if (!pd.isShowing() || isDestroyed()) return;
                     pd.dismiss();
                     toast(getString(R.string.settings_sync_failed_fmt, String.valueOf(e.getMessage())));
                 });
@@ -740,57 +763,63 @@ public class SettingsActivity extends Activity {
             toast(getString(R.string.settings_cache_need_switch));
             return;
         }
-        final List<Lut> all = store.query(new Store.Filter());
-        if (all.isEmpty()) { toast(getString(R.string.settings_cache_empty_lib)); return; }
-
         final ProgressDialog pd = new ProgressDialog(this);
         pd.setMessage(getString(R.string.settings_cache_running));
         pd.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        pd.setMax(all.size() * 2);
         pd.setCancelable(true);
-        // Dialog 没有 isCanceled()，自己记一个取消标志
-        final boolean[] cancelled = {false};
-        pd.setOnCancelListener(d -> cancelled[0] = true);
-        pd.show();
-
-        pool.execute(() -> {
-            int done = 0, failed = 0;
-            for (Lut l : all) {
-                if (cancelled[0]) break;
-                for (String path : new String[]{l.thumbBefore, l.thumbAfter}) {
-                    if (path == null || path.isEmpty()) { done++; continue; }
-                    if (ImageLoader.get().peek(path) == null) {
-                        // 走同一条加载路径，顺带把结果落盘
-                        final Object lock = new Object();
-                        final boolean[] ok = {false};
-                        ImageLoader.get().load(path, new ImageLoader.Callback() {
-                            @Override public void onLoaded(android.graphics.Bitmap b) {
-                                ok[0] = true;
-                                synchronized (lock) { lock.notifyAll(); }
-                            }
-                            @Override public void onFailed() {
-                                synchronized (lock) { lock.notifyAll(); }
-                            }
-                        });
-                        synchronized (lock) {
-                            try { lock.wait(25000); } catch (InterruptedException ignored) {}
-                        }
-                        if (!ok[0]) failed++;
+        java.lang.ref.WeakReference<SettingsActivity> owner = new java.lang.ref.WeakReference<>(this);
+        Runnable lateUpdate = () -> {
+            SettingsActivity screen = owner.get();
+            if (screen != null) screen.ui.post(screen::refreshAfterCancel);
+        };
+        java.util.concurrent.FutureTask<Void> task = new java.util.concurrent.FutureTask<>(() -> {
+            try {
+                Store.Filter all = new Store.Filter();
+                all.limit = Integer.MAX_VALUE;
+                java.util.Set<String> paths = new java.util.LinkedHashSet<>();
+                for (Lut l : store.query(all)) {
+                    for (String path : new String[]{l.thumbBefore, l.thumbAfter}) {
+                        if (path != null && !path.isEmpty() && !path.startsWith("assets/")) paths.add(path);
                     }
-                    done++;
-                    final int d = done;
-                    ui.post(() -> pd.setProgress(d));
                 }
+                ui.post(() -> { if (pd.isShowing()) pd.setMax(paths.size()); });
+                int done = 0, failed = 0;
+                for (String path : paths) {
+                    if (Thread.currentThread().isInterrupted()) return null;
+                    if (!ImageLoader.get().cacheOnDisk(path, lateUpdate)) failed++;
+                    final int progress = ++done;
+                    ui.post(() -> { if (pd.isShowing()) pd.setProgress(progress); });
+                }
+                int failures = failed;
+                ui.post(() -> {
+                    if (!pd.isShowing() || isDestroyed()) return;
+                    pd.dismiss();
+                    if (paths.isEmpty()) {
+                        toast(getString(R.string.settings_cache_empty_lib));
+                        return;
+                    }
+                    Prefs.markCacheRun(this);
+                    refreshState();
+                    toast(failures == 0 ? getString(R.string.settings_cache_done_all)
+                            : getString(R.string.settings_cache_done_partial_fmt, failures));
+                });
+            } catch (InterruptedException cancelled) {
+                Thread.currentThread().interrupt();
+            } catch (RuntimeException e) {
+                ui.post(() -> {
+                    if (!pd.isShowing() || isDestroyed()) return;
+                    pd.dismiss();
+                    toast(getString(R.string.settings_cache_failed));
+                });
             }
-            final int df = failed;
-            Prefs.markCacheRun(this);
-            ui.post(() -> {
-                pd.dismiss();
-                refreshState();
-                toast(df == 0 ? getString(R.string.settings_cache_done_all)
-                             : getString(R.string.settings_cache_done_partial_fmt, df));
-            });
+            return null;
         });
+        pd.setOnCancelListener(d -> {
+            task.cancel(true);
+            refreshAfterCancel();
+        });
+        track(pd);
+        pool.execute(task);
     }
 
     private void toast(String s) {

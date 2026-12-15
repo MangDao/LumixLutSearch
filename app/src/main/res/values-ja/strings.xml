@@ -118,7 +118,7 @@
     <string name="discover_preload">すべてプリロード</string>
     <string name="discover_enrich">スタイルを取得</string>
     <string name="discover_style_dist">スタイル分布</string>
-    <string name="discover_foot_fmt">LUTファインダー %1$s　データ提供：LUMIX Lab公式API。本ツールは非公式で、パナソニックとは無関係です。\nサーバーカタログは199件、ローカルライブラリが全件です。</string>
+    <string name="discover_foot_fmt">LUT 検索 %1$s · データは LUMIX Lab より。非公式で Panasonic とは無関係です。検索はローカルで実行されます。</string>
     <string name="mine_title">マイページ</string>
     <string name="mine_section_content">コンテンツ</string>
     <string name="mine_downloads">マイダウンロード</string>
@@ -141,8 +141,8 @@
     <string name="rank_sort_creator">総ダウンロード数順</string>
     <string name="rank_only_fmt">%1$sのみ  ✕</string>
     <string name="rank_hit_none">該当なし</string>
-    <string name="rank_hit_fmt">%1$d件該当</string>
-    <string name="rank_creators_fmt">全%1$d名のクリエイター</string>
+    <string name="rank_hit_fmt">LUT %1$d 件を表示（最大 %2$d 件）</string>
+    <string name="rank_creators_fmt">クリエイター %1$d 人を表示（最大 %2$d 人）</string>
     <string name="rank_note_lut"> · ダウンロード数順</string>
     <string name="rank_note_creator"> · 総ダウンロード数順（各LUTの合計）</string>
     <string name="rank_style_fmt"> · スタイル %1$s</string>
@@ -190,7 +190,7 @@
     <string name="styles_empty">スタイルデータがありません。先に「スタイルを取得」を実行してください</string>
     <string name="styles_dist_title">スタイル分布</string>
     <string name="styles_dist_head_fmt">ローカルで%1$d件取得済み\n\n</string>
-    <string name="styles_dist_row_fmt">%-12s %3d件   %s回\n</string>
+    <string name="styles_dist_row_fmt">%1$-12s %2$3d件   %3$s回\n</string>
     <string name="styles_dist_note">\nスタイルコードは公式ソース由来で、すべて実フィールドです。</string>
     <string name="detail_no_before_hint">このLUTの公式元画像は提供されていません。適用後のみ表示します</string>
     <string name="detail_no_sample">このLUTには公式サンプルがありません</string>
@@ -272,7 +272,7 @@
     <string name="search_no_suggest_fmt">「%1$s」に一致するLUTはありません。</string>
     <string name="search_still_search_fmt">それでも「%1$s」を検索</string>
     <string name="search_suggest">候補</string>
-    <string name="search_all_results_fmt">「%1$s」の全結果を見る</string>
+    <string name="search_all_results_fmt">%1$s を検索</string>
     <string name="search_history">検索履歴</string>
     <string name="search_history_clear">クリア</string>
     <string name="search_history_tip">長押しで1件削除</string>
@@ -281,8 +281,8 @@
     <string name="search_empty_lib">ローカルライブラリが空です — 先にメイン画面で「すべてプリロード」を実行してください。</string>
     <string name="search_running">検索中…</string>
     <string name="search_not_found_fmt">「%1$s」は見つかりませんでした。</string>
-    <string name="search_try_shorter">短いキーワードを試すか（頭文字でも可）、\n「絞り込み」でスタイル / 国から全199件を閲覧してください。</string>
-    <string name="search_total_fmt">全%1$d件該当</string>
+    <string name="search_try_shorter">短いキーワードを試すか、フィルターでスタイルや国から探してください。</string>
+    <string name="search_total_fmt">検索結果 %1$d 件（グループあたり最大 %2$d 件）</string>
     <string name="search_group_title_creator">タイトル / クリエイター一致</string>
     <string name="search_group_desc">説明に含む</string>
     <string name="filter_title">絞り込み</string>
@@ -312,7 +312,7 @@
     <string name="settings_sync_state_fmt">前回の同期：%1$s　·　ローカル %2$d件</string>
     <string name="settings_sync_now">今すぐ更新</string>
     <string name="settings_cache_section">オフラインサンプルキャッシュ</string>
-    <string name="settings_cache_desc_fmt">公式APIはLUTごとに2枚のサンプル（元画像＋適用後）を提供し、スワイプ比較はこの2枚を使います。\n既定ではキャッシュしません（表示にネットワークが必要）。オンにするとサンプルをローカルに保存し、オフラインでも比較できます。\nコスト：約%1$d MB（アプリのキャッシュ領域。システムが解放する場合があります）。</string>
+    <string name="settings_cache_desc_fmt">サンプルのキャッシュは既定でオンです。キャッシュしたサンプルはオフラインで比較できます。推定使用容量 %1$d MB。システムがキャッシュファイルを削除する場合があります。</string>
     <string name="settings_cache_switch">公式サンプルをローカルにキャッシュ</string>
     <string name="settings_cache_state_fmt">%1$d枚キャッシュ、%2$d MB%3$s</string>
     <string name="settings_cache_off_suffix">　（オフ、書き込みなし）</string>
@@ -329,16 +329,16 @@
     <string name="settings_look_unsupported_fmt">このAndroidバージョン（%1$s）はアプリ単位のライト/ダーク指定に対応していないため、外観はシステム設定に従います。</string>
     <string name="settings_look_state_follow_fmt">現在：システムに従う · 現在は%1$s</string>
     <string name="settings_look_state_fixed_fmt">現在：%1$s（本アプリのみ）</string>
-    <string name="settings_foot">サーバーカタログは実測199件で、ローカルライブラリが全件です。\n検索と絞り込みは常にローカルSQLで処理します（サーバーに全文検索・並べ替えはありません）。</string>
+    <string name="settings_foot">検索とフィルターは同期済みカタログ上でローカルに実行されます。</string>
     <string name="settings_syncing">カタログを更新中…</string>
     <string name="settings_sync_throttled_fmt">レート制限中、%1$d回目の再試行まで%2$d秒…</string>
     <string name="settings_sync_done_fmt">%1$d件を同期しました（ローカル %2$d件）</string>
     <string name="settings_sync_failed_fmt">更新に失敗：%1$s</string>
     <string name="settings_cache_need_switch">先に上のスイッチをオンにしてください</string>
-    <string name="settings_cache_empty_lib">ローカルライブラリが空です。先に「すべてプリロード」を実行してください</string>
+    <string name="settings_cache_empty_lib">キャッシュできるサンプルがありません。先に「すべてプリロード」を実行してください。</string>
     <string name="settings_cache_running">サンプルをキャッシュ中…</string>
-    <string name="settings_cache_done_all">すべてのサンプルをキャッシュしました。オフラインで比較できます</string>
-    <string name="settings_cache_done_partial_fmt">完了。うち%1$d枚は取得できませんでした（ネットワークまたはサーバーの問題）</string>
+    <string name="settings_cache_done_all">現在のカタログで取得できるサンプルをキャッシュしました。</string>
+    <string name="settings_cache_done_partial_fmt">%1$d 枚をキャッシュできませんでした。通信状態と空き容量を確認してください。</string>
     <string-array name="settings_freq_labels">
         <item>オフ</item>
         <item>1日ごと</item>
@@ -357,4 +357,6 @@
         <item>ライト</item>
         <item>ダーク</item>
     </string-array>
+    <string name="details_pending_fmt">未更新の詳細は %1$d 件です。後でもう一度お試しください。</string>
+    <string name="settings_cache_failed">キャッシュに失敗しました。後でもう一度お試しください。</string>
 </resources>
