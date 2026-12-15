@@ -122,13 +122,7 @@ LUMIX Lab 公式アプリでは LUT を閲覧・ダウンロードできます�
 | `LumixLutSearch-3.1.1.apk` | 22.4 MB | **推奨**。公式ビルド、全機能、デバッグ素材なし |
 
 命名規則は `LumixLutSearch-<バージョン>.apk` で固定です。Releases ページで最新のものを取得してください。
-このパッケージは v2.5 以降と同じ debug 署名なので、上書きインストールしてもデータは失われません。
-
-**固定ダウンロードリンク**（常に最新版を指すため、共有に便利）：
-
-```
-https://github.com/MangDao/LumixLutSearch/releases/latest/download/LumixLutSearch-latest.apk
-```
+このリリースの署名証明書は v3.1.0 と同じです。データベースは v7 に移行します。更新前にデータをバックアップしてください。上書きでのダウングレードには対応していません。上書き更新は実機で未検証です。
 
 > [!NOTE]
 > **Android 8.0 以上**、**arm64-v8a のみ**。エディターには **OpenGL ES 3.0** が必要です

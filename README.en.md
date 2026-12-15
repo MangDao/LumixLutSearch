@@ -122,13 +122,7 @@ and allow "install from unknown sources" on your phone.
 | `LumixLutSearch-3.1.1.apk` | 22.4 MB | **Recommended.** Official build, full features, no debug fixtures |
 
 Naming is fixed as `LumixLutSearch-<version>.apk` — just grab the newest one on the Releases page.
-This build shares the same debug signing key as everything since v2.5, so it installs over the top without losing data.
-
-**Stable download link** (always points to the latest version, safe to share):
-
-```
-https://github.com/MangDao/LumixLutSearch/releases/latest/download/LumixLutSearch-latest.apk
-```
+This release uses the same signing certificate as v3.1.0. The database migrates to v7. Back up your data before upgrading. Downgrading in place is unsupported. An in-place upgrade has yet to be tested on a device.
 
 > [!NOTE]
 > **Android 8.0 or later**, **arm64-v8a only**. The editor needs **OpenGL ES 3.0**
